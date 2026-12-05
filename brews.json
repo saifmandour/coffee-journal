@@ -88,5 +88,20 @@
     "grind": 103,
     "time": "2:20",
     "notes": "Coffee from Honduras. Anaerobic natural. Enjoyed it"
+  },
+  {
+    "id": "7f84c272-2ee5-411e-bd76-2993a46c71d3",
+    "coffee": "Ethopia, Shantawene",
+    "roaster": "La Cabra",
+    "date": "2026-12-05",
+    "method": "V60 Switch",
+    "dose": 14,
+    "water": 200,
+    "waterType": "Bottled Water",
+    "temp": 93,
+    "grinder": "k6",
+    "grind": 103,
+    "time": "2:20",
+    "notes": "Acidic and delicious."
   }
 ]

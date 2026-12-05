@@ -73,5 +73,20 @@
     "grind": 110,
     "time": "2:20",
     "notes": "Well Balanced cup and fruity. Is tiny bit watery, but that can be changed a by a few clicks to the finer side."
+  },
+  {
+    "id": "07982990-c714-4748-9718-5f84b8609ef5",
+    "coffee": "Danilo Sanchez Nat",
+    "roaster": "Swerl",
+    "date": "2026-12-04",
+    "method": "V60 Switch",
+    "dose": 14,
+    "water": 200,
+    "waterType": "Bottled Water",
+    "temp": 93,
+    "grinder": "k6",
+    "grind": 103,
+    "time": "2:20",
+    "notes": "Coffee from Honduras. Anaerobic natural. Enjoyed it"
   }
 ]

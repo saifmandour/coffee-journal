@@ -15,21 +15,6 @@
     "notes": "sweet, bright, fruity \n\nEmi Fukahori method"
   },
   {
-    "id": "41bda534-9c27-4bda-9908-d6b83ff10b24",
-    "coffee": "Ethopia, Shantawene",
-    "roaster": "La Cabra",
-    "date": "2026-11-27",
-    "method": "V60 Switch",
-    "dose": 14,
-    "water": 200,
-    "waterType": "Bottled Water",
-    "temp": 95,
-    "grinder": "k6",
-    "grind": 110,
-    "time": "2:20",
-    "notes": "bright and clear. Quite good, a little watery. \nNext time a bit finer grind should be tried."
-  },
-  {
     "id": "38ae8206-10e4-46a2-8132-1d4d2e77be91",
     "coffee": "Kenya, Kiangoi",
     "roaster": "La Cabra",
@@ -109,5 +94,22 @@
     "time": "2:20",
     "recommend": "yes",
     "notes": "Acidic and delicious."
+  },
+  {
+    "id": "41bda534-9c27-4bda-9908-d6b83ff10b24",
+    "coffee": "Ethopia, Shantawene",
+    "roaster": "La Cabra",
+    "process": "Washed",
+    "date": "2026-11-27",
+    "method": "V60 Switch",
+    "dose": 14,
+    "water": 200,
+    "waterType": "Bottled Water",
+    "temp": 95,
+    "grinder": "k6",
+    "grind": 110,
+    "time": "2:20",
+    "recommend": "",
+    "notes": "bright and clear. Quite good, a little watery. \nNext time a bit finer grind should be tried."
   }
 ]

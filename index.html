@@ -15,8 +15,8 @@
   <meta property="og:url" content="https://saifmandour.github.io/coffee-journal/">
   <meta property="og:image" content="https://saifmandour.github.io/coffee-journal/icon-512.png">
   <!-- Phone: browser bar colour, home-screen icon and app -->
-  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -26,12 +26,12 @@
 <body>
   <header class="bar">
     <div class="bar-inner">
-      <span class="brand">Coffee Journal</span>
+      <span class="brand"><img class="logo" src="icon.svg" alt=""><span class="brand-name">Coffee Journal</span></span>
       <nav class="segmented" aria-label="Sections">
         <a href="#brews" data-view="brews">Brews</a>
         <a href="#grinder" data-view="grinder">Grinder</a>
       </nav>
-      <button class="btn primary" id="new-brew" hidden>New brew</button>
+      <button class="btn primary" id="new-brew" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New brew</button>
     </div>
   </header>
 
@@ -40,6 +40,7 @@
       <h1 class="display">Brews</h1>
       <p class="lede">Specialty Coffee Brews</p>
       <label class="search" id="search-wrap" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
         <input type="search" id="search" aria-label="Search brews" placeholder="Search coffee, roaster, notes…"
                autocomplete="off" spellcheck="false" enterkeyhint="search">
       </label>
@@ -85,15 +86,14 @@
 
   <footer class="foot" id="owner" hidden>
     Signed in on this device. Edits save to GitHub and show up for everyone in about a minute.
-    <button type="button" class="btn plain" id="signout">Sign out</button>
+    <button type="button" class="btn link" id="signout">Sign out</button>
   </footer>
 
   <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
     <form id="brew-form">
       <header class="sheet-head">
-        <button type="button" class="btn plain" data-close>Cancel</button>
         <h2 id="sheet-title">New brew</h2>
-        <button type="submit" class="btn plain strong">Save</button>
+        <button type="button" class="btn ghost icon sm close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </header>
 
       <div class="sheet-body">
@@ -103,6 +103,9 @@
         </label>
         <label class="field">Roaster
           <input name="roaster" list="roasters" placeholder="Pick or type a new one" autocomplete="off">
+        </label>
+        <label class="field wide">Process
+          <input name="process" list="processes" placeholder="Type to search: washed, natural, anaerobic…" autocomplete="off">
         </label>
         <label class="field">Date
           <input name="date" type="date" required>
@@ -137,12 +140,24 @@
         <label class="field">Time (m:ss)
           <input name="time" pattern="\d{1,2}:[0-5]\d" placeholder="2:45" inputmode="numeric" autocomplete="off">
         </label>
+        <div class="field wide" role="group" aria-labelledby="recommend-label">
+          <span id="recommend-label">Overall</span>
+          <input type="hidden" name="recommend">
+          <div class="segmented">
+            <button type="button" data-recommend="yes" aria-pressed="false">Recommend</button>
+            <button type="button" data-recommend="no" aria-pressed="false">Not for me</button>
+          </div>
+        </div>
         <label class="field wide">Description
           <textarea name="notes" rows="4" placeholder="Bright, jammy, a little thin. Next time: one click finer."></textarea>
         </label>
         <p class="error wide" id="form-error" role="alert" hidden></p>
-        <button type="button" class="btn danger wide" id="delete" hidden>Delete brew</button>
       </div>
+      <footer class="sheet-foot">
+        <button type="button" class="btn destructive" id="delete" hidden>Delete</button>
+        <button type="button" class="btn outline" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </footer>
     </form>
   </dialog>
 
@@ -150,18 +165,21 @@
   <dialog class="sheet" id="signin" aria-labelledby="signin-title">
     <form id="signin-form">
       <header class="sheet-head">
-        <button type="button" class="btn plain" data-close>Cancel</button>
         <h2 id="signin-title">Owner sign-in</h2>
-        <button type="submit" class="btn plain strong">Sign in</button>
+        <p>Paste your GitHub key for this journal.</p>
+        <button type="button" class="btn ghost icon sm close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </header>
       <div class="sheet-body">
-        <p class="note wide">Paste your GitHub key for this journal.</p>
         <label class="field wide">GitHub key
           <input name="key" type="password" required autofocus autocomplete="current-password" placeholder="github_pat_…"
                  spellcheck="false" autocapitalize="off">
         </label>
         <p class="error wide" id="signin-error" role="alert" hidden></p>
       </div>
+      <footer class="sheet-foot">
+        <button type="button" class="btn outline" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Sign in</button>
+      </footer>
     </form>
   </dialog>
 
@@ -170,6 +188,7 @@
     <option>AeroPress</option><option>French Press</option><option>Espresso</option><option>Moka pot</option>
   </datalist>
   <datalist id="roasters"></datalist> <!-- filled from roasters you've logged before -->
+  <datalist id="processes"></datalist> <!-- filled in app.js: common processes plus any you've typed before -->
 
   <template id="brew-card">
     <li class="card brew">
@@ -178,17 +197,26 @@
           <h2 class="coffee"></h2>
           <p class="roaster"></p>
         </div>
-        <time class="date"></time>
+        <div class="head-side">
+          <time class="date"></time>
+          <span class="badge verdict"></span>
+        </div>
       </div>
-      <p class="method"></p>
+      <div class="tags"></div>
       <dl class="stats">
-        <div><dt class="grind-label">Grind</dt><dd class="grind"></dd></div>
         <div><dt>Temp</dt><dd class="temp"></dd></div>
+        <div><dt>Clicks</dt><dd class="grind"></dd></div>
         <div><dt>Dose</dt><dd class="dose"></dd></div>
         <div><dt>Time</dt><dd class="time"></dd></div>
       </dl>
       <p class="notes"></p>
-      <button class="btn plain edit" hidden>Edit</button>
+      <div class="brew-foot">
+        <details class="more">
+          <summary>Details <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <dl class="extra"></dl>
+        </details>
+        <button class="btn outline sm edit" hidden>Edit</button>
+      </div>
     </li>
   </template>
 </body>

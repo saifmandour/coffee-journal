@@ -25,6 +25,7 @@ let brews = [];
 
 // ---------- Grinder maths ----------
 const GRINDERS = { k6: 'K6', c40: 'Comandante' };
+const GRINDER_NAMES = { k6: 'KINGrinder K6', c40: 'Comandante C40' };
 const c40Mode = () => $('[name=c40]:checked').value; // 'stock' | 'redclix'
 const redClix = () => c40Mode() === 'redclix'; // Red Clix steps are half-size: twice the clicks
 
@@ -39,8 +40,9 @@ function toK6(c40) {
 const stepAt = (k6) => (k6 < BEND.k6 ? K6_PER_C40.fine : K6_PER_C40.coarse) / scale();
 
 // The same grind on the other grinder, rounded to a click you can actually set.
-const equivalent = (clicks, grinder = 'k6') =>
-  grinder === 'c40' ? `K6 ≈ ${Math.round(toK6(clicks))}` : `Comandante ≈ ${Math.round(toC40(clicks))}`;
+const otherGrinder = (grinder) => (grinder === 'c40' ? 'k6' : 'c40');
+const onOtherGrinder = (clicks, grinder) => Math.round(grinder === 'c40' ? toK6(clicks) : toC40(clicks));
+const equivalent = (clicks, grinder = 'k6') => `${GRINDERS[otherGrinder(grinder)]} ≈ ${onOtherGrinder(clicks, grinder)}`;
 
 const cv = { k6: $('#cv-k6'), c40: $('#cv-c40') };
 function convert(from = 'k6') {
@@ -72,28 +74,61 @@ function card(b) {
   const date = $('.date', li);
   date.dateTime = b.date;
   date.textContent = formatDate(b.date);
-  $('.method', li).textContent = [b.method, b.waterType].filter(Boolean).join(' · ');
-
-  const stat = (name, main, sub) => {
-    const dd = $(`.${name}`, li);
-    if (!main) return dd.parentElement.remove();
-    dd.textContent = main;
-    if (sub) dd.append(Object.assign(document.createElement('small'), { textContent: sub }));
-  };
+  const verdict = $('.verdict', li);
+  verdict.textContent = VERDICTS[b.recommend] || '';
+  if (VERDICTS[b.recommend]) verdict.classList.add(b.recommend);
+  const el = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text });
   const grinder = b.grinder || 'k6'; // brews logged before the grinder choice existed were K6
-  $('.grind-label', li).textContent = `Grind · ${GRINDERS[grinder]}`;
-  stat('grind', b.grind != null && `${b.grind} clicks`, b.grind != null && equivalent(b.grind, grinder));
-  stat('temp', b.temp != null && `${b.temp} °C`);
-  stat('dose', [b.dose, b.water].filter((g) => g != null).map((g) => `${g} g`).join(' → '),
-    b.dose && b.water && `1:${fmt(b.water / b.dose)}`);
+
+  // Bubbles: how it was brewed, how the coffee was processed, which grinder
+  $('.tags', li).replaceChildren(...[b.method, b.process, GRINDER_NAMES[grinder]].filter(Boolean)
+    .map((text) => el('span', 'badge outline', text)));
+
+  // The four numbers that matter, big; units small and grey so the numbers read first
+  const stat = (name, value, unit) => {
+    const dd = $(`.${name}`, li);
+    if (value == null || value === '') return dd.parentElement.remove();
+    dd.textContent = value;
+    if (unit) dd.append(el('span', 'unit', unit));
+  };
+  stat('temp', b.temp, '°C');
+  stat('grind', b.grind);
+  stat('dose', [b.dose, b.water].filter((g) => g != null).join(' → '), 'g');
   stat('time', b.time);
   $('.notes', li).textContent = b.notes || '';
+
+  // Secondary details, only on request
+  const extras = [
+    b.dose && b.water && ['Ratio', `1:${fmt(b.water / b.dose)}`],
+    b.grind != null && [GRINDER_NAMES[otherGrinder(grinder)], `≈ ${onOtherGrinder(b.grind, grinder)} clicks`],
+    b.waterType && ['Water', b.waterType],
+  ].filter(Boolean);
+  $('.extra', li).replaceChildren(...extras.flatMap(([label, value]) => [el('dt', '', label), el('dd', '', value)]));
+  $('.more', li).hidden = !extras.length;
 
   const edit = $('.edit', li);
   edit.hidden = !canEdit();
   edit.addEventListener('click', () => openSheet(b));
+  $('.brew-foot', li).hidden = !extras.length && edit.hidden;
   return li;
 }
+
+// Coffee processing methods for the Process field. Pick one or type your own. Anything you've typed is offered next time.
+const PROCESSES = [
+  // Classic
+  'Washed', 'Natural', 'Honey', 'White honey', 'Yellow honey', 'Red honey', 'Black honey', 'Pulped natural',
+  'Semi-washed', 'Wet-hulled (Giling Basah)', 'Double washed (Kenyan)',
+  // Fermentation & experimental
+  'Anaerobic natural', 'Anaerobic washed', 'Anaerobic honey', 'Double anaerobic', 'Double fermentation',
+  'Carbonic maceration', 'Carbonic maceration natural', 'Carbonic maceration washed',
+  'Lactic fermentation', 'Yeast inoculated', 'Koji fermentation', 'Thermal shock', 'Extended fermentation',
+  'Cold fermentation', 'Mossto', 'Co-fermented', 'Infused', 'Barrel-aged', 'Experimental',
+  // Other
+  'Monsooned', 'Decaf: Swiss Water', 'Decaf: Sugarcane (EA)', 'Decaf: CO₂', 'Decaf: Mountain Water',
+];
+
+// Overall impression: tap one to choose, tap it again to clear. Stored as 'yes', 'no' or ''.
+const VERDICTS = { yes: 'Recommended', no: 'Not for me' };
 
 const formatDate = (iso) => new Date(`${iso}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -101,7 +136,7 @@ const formatDate = (iso) => new Date(`${iso}T00:00`).toLocaleDateString(undefine
 // Matches everything written on a card. Every word must match, and accents don't matter ("cafe" finds "Café").
 const fold = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 function matches(b, query) {
-  const text = fold([b.coffee, b.roaster, b.method, b.waterType, b.notes, GRINDERS[b.grinder || 'k6'],
+  const text = fold([b.coffee, b.roaster, b.process, b.method, b.waterType, b.notes, VERDICTS[b.recommend], GRINDER_NAMES[b.grinder || 'k6'],
     b.date, formatDate(b.date)].filter(Boolean).join(' '));
   return fold(query).split(/\s+/).filter(Boolean).every((word) => text.includes(word));
 }
@@ -122,6 +157,10 @@ function render() {
   // Roasters you've used before show up as suggestions in the Roaster field.
   const roasters = [...new Set(brews.map((b) => b.roaster).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   $('#roasters').replaceChildren(...roasters.map((r) => new Option(r)));
+  // Processes: the common list, then any of your own that aren't in it (ignoring case and accents).
+  const known = new Set(PROCESSES.map(fold));
+  const own = [...new Set(brews.map((b) => b.process).filter((p) => p && !known.has(fold(p))))].sort((a, b) => a.localeCompare(b));
+  $('#processes').replaceChildren(...[...PROCESSES, ...own].map((p) => new Option(p)));
 }
 
 // ---------- Owner sign-in (public site) ----------
@@ -222,9 +261,21 @@ function updateHints() {
 }
 form.addEventListener('input', updateHints);
 
+const verdictButtons = document.querySelectorAll('[data-recommend]');
+const syncVerdict = () => {
+  verdictButtons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.recommend === form.elements.recommend.value));
+  placeThumbs();
+};
+verdictButtons.forEach((b) => b.addEventListener('click', () => {
+  const field = form.elements.recommend;
+  field.value = field.value === b.dataset.recommend ? '' : b.dataset.recommend;
+  syncVerdict();
+}));
+
 function openSheet(brew) {
   for (const el of form.elements) if (el.name && el.type !== 'radio') el.value = brew[el.name] ?? '';
   form.elements.grinder.value = brew.grinder || 'k6';
+  syncVerdict();
   $('#sheet-title').textContent = brew.id ? 'Edit brew' : 'New brew';
   $('#delete').hidden = !brew.id;
   $('#form-error').hidden = true;
@@ -238,7 +289,12 @@ async function saveLocal(next) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(next),
   }).catch(() => null);
-  return res?.ok ? '' : "Couldn't save. Is the local server running (npm start)?";
+  if (res?.ok) return '';
+  if (!res) return "Couldn't reach the local server. Start it with npm start, then open http://localhost:8080.";
+  if ([404, 405, 501].includes(res.status)) {
+    return "This page isn't running on the journal's own server, so it can't save. Run npm start and open http://localhost:8080.";
+  }
+  return `Couldn't save (error ${res.status}): ${(await res.text()).slice(0, 120)}`;
 }
 
 async function saveToGitHub(next, message) {
@@ -295,12 +351,30 @@ $('#delete').addEventListener('click', async () => {
 
 // New brews start from your latest recipe, since an experiment usually changes one thing.
 $('#new-brew').addEventListener('click', () => {
-  openSheet({ ...newestFirst()[0], id: '', date: today(), notes: '' });
+  openSheet({ ...newestFirst()[0], id: '', date: today(), notes: '', recommend: '' }); // a verdict belongs to one cup
 });
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => {
   if (e.target === d) d.close(); // tap the dimmed area
 }));
+
+// ---------- Tabs: the highlight slides to the selected option (Watermelon's animated Tabs) ----------
+const tabGroups = document.querySelectorAll('.segmented');
+function placeThumbs() {
+  for (const group of tabGroups) {
+    const active = [...group.children].find((el) => el.matches('[aria-current], [aria-pressed="true"], :has(:checked)'));
+    if (active && !active.offsetWidth) continue; // hidden right now: placed once it shows (ResizeObserver)
+    group.classList.toggle('has-thumb', !!active);
+    if (active) {
+      group.style.setProperty('--thumb-x', `${active.offsetLeft}px`);
+      group.style.setProperty('--thumb-w', `${active.offsetWidth}px`);
+    }
+  }
+  requestAnimationFrame(() => tabGroups.forEach((g) => g.classList.add('placed'))); // slide only after the first placement
+}
+const tabResize = new ResizeObserver(() => placeThumbs());
+tabGroups.forEach((g) => tabResize.observe(g));
+document.addEventListener('change', placeThumbs); // radio tabs: grinder, Stock / Red Clix
 
 // ---------- Navigation & chrome ----------
 function route() {
@@ -315,9 +389,9 @@ function route() {
     if (a.dataset.view === view) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
+  placeThumbs();
 }
 addEventListener('hashchange', route);
-addEventListener('scroll', () => $('.bar').classList.toggle('scrolled', scrollY > 0), { passive: true });
 
 route();
 convert();

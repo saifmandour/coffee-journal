@@ -15,21 +15,6 @@
     "notes": "sweet, bright, fruity \n\nEmi Fukahori method"
   },
   {
-    "id": "6fc92b08-ab5b-4485-89b2-0fa1fa91a4a2",
-    "coffee": "Ethopia, Shantawene",
-    "roaster": "La Cabra",
-    "date": "2026-11-25",
-    "method": "V60 Switch",
-    "dose": 14,
-    "water": 200,
-    "waterType": "Bottled Water",
-    "temp": 94,
-    "grinder": "k6",
-    "grind": 100,
-    "time": "3:05",
-    "notes": "Was overextracted. Needs to go Corser next time. Sadly notes overcrowded by bitterness"
-  },
-  {
     "id": "41bda534-9c27-4bda-9908-d6b83ff10b24",
     "coffee": "Ethopia, Shantawene",
     "roaster": "La Cabra",
@@ -75,9 +60,27 @@
     "notes": "Well Balanced cup and fruity. Is tiny bit watery, but that can be changed a by a few clicks to the finer side."
   },
   {
+    "id": "6fc92b08-ab5b-4485-89b2-0fa1fa91a4a2",
+    "coffee": "Ethopia, Shantawene",
+    "roaster": "La Cabra",
+    "process": "",
+    "date": "2026-11-25",
+    "method": "V60 Switch",
+    "dose": 14,
+    "water": 200,
+    "waterType": "Bottled Water",
+    "temp": 94,
+    "grinder": "k6",
+    "grind": 100,
+    "time": "3:05",
+    "recommend": "no",
+    "notes": "Was overextracted. Needs to go Corser next time. Sadly notes overcrowded by bitterness"
+  },
+  {
     "id": "07982990-c714-4748-9718-5f84b8609ef5",
     "coffee": "Danilo Sanchez Nat, Honduras",
     "roaster": "Swerl",
+    "process": "Anaerobic natural",
     "date": "2026-12-04",
     "method": "V60 Switch",
     "dose": 14,
@@ -87,12 +90,14 @@
     "grinder": "k6",
     "grind": 103,
     "time": "2:20",
+    "recommend": "yes",
     "notes": "Coffee from Honduras. Anaerobic natural. Enjoyed it"
   },
   {
     "id": "7f84c272-2ee5-411e-bd76-2993a46c71d3",
     "coffee": "Ethopia, Shantawene",
     "roaster": "La Cabra",
+    "process": "Natural",
     "date": "2026-12-05",
     "method": "V60 Switch",
     "dose": 14,
@@ -102,6 +107,7 @@
     "grinder": "k6",
     "grind": 103,
     "time": "2:20",
+    "recommend": "yes",
     "notes": "Acidic and delicious."
   }
 ]

@@ -142,17 +142,90 @@ function matches(b, query) {
 }
 $('#search').addEventListener('input', () => render());
 
+// ---------- Filters: by roaster, process and overall verdict ----------
+// Within one filter, ticking several values shows brews matching any of them. Different filters, and the search,
+// all have to match. Values are grouped ignoring case and accents, so "La cabra" and "La Cabra" are one option.
+const FACETS = {
+  roaster: (b) => b.roaster,
+  process: (b) => b.process,
+  recommend: (b) => VERDICTS[b.recommend],
+};
+const chosen = { roaster: new Set(), process: new Set(), recommend: new Set() }; // folded keys
+const filterMenus = document.querySelectorAll('.filter');
+const passesFilters = (b) => Object.entries(chosen).every(([facet, keys]) => !keys.size || keys.has(fold(FACETS[facet](b) || '')));
+
+// Rebuild each menu's options (with counts) from the brews you've logged.
+function buildFilters() {
+  for (const menu of filterMenus) {
+    const facet = menu.dataset.facet;
+    const options = new Map(); // folded key → { label, count }
+    if (facet === 'recommend') Object.values(VERDICTS).forEach((v) => options.set(fold(v), { label: v, count: 0 }));
+    for (const b of newestFirst()) {
+      const value = FACETS[facet](b);
+      if (!value) continue;
+      const option = options.get(fold(value)) ?? options.set(fold(value), { label: value, count: 0 }).get(fold(value));
+      option.count++;
+    }
+    for (const key of chosen[facet]) if (!options.has(key)) chosen[facet].delete(key); // value no longer logged
+    const list = [...options].sort(([, a], [, b]) => facet === 'recommend' ? 0 : a.label.localeCompare(b.label));
+    const rows = list.map(([key, { label, count }]) => {
+      const row = document.createElement('label');
+      row.className = 'option';
+      const box = Object.assign(document.createElement('input'), { type: 'checkbox', value: key, checked: chosen[facet].has(key) });
+      box.addEventListener('change', () => {
+        if (box.checked) chosen[facet].add(key); else chosen[facet].delete(key);
+        render();
+      });
+      row.append(box, Object.assign(document.createElement('span'), { textContent: label }),
+        Object.assign(document.createElement('span'), { className: 'count', textContent: count }));
+      return row;
+    });
+    const empty = Object.assign(document.createElement('p'), { className: 'menu-empty', textContent: 'None logged yet.' });
+    $('.menu', menu).replaceChildren(...(rows.length ? rows : [empty]));
+  }
+}
+
+// Show what's selected on each filter button: "Roaster | La Cabra" or "Roaster | 2 selected".
+function showChosen() {
+  for (const menu of filterMenus) {
+    const keys = chosen[menu.dataset.facet];
+    const label = keys.size === 1 ? $(`.option input[value="${CSS.escape([...keys][0])}"] + span`, menu)?.textContent : `${keys.size} selected`;
+    $('.chosen', menu).textContent = keys.size ? label : '';
+  }
+  $('#clear-filters').hidden = !Object.values(chosen).some((keys) => keys.size);
+}
+$('#clear-filters').addEventListener('click', () => {
+  Object.values(chosen).forEach((keys) => keys.clear());
+  buildFilters();
+  render();
+});
+
+// Menus behave like dropdowns: one open at a time, close on outside click or Escape.
+filterMenus.forEach((d) => d.addEventListener('toggle', () => {
+  if (d.open) filterMenus.forEach((other) => { if (other !== d) other.open = false; });
+}));
+document.addEventListener('click', (e) => filterMenus.forEach((d) => { if (d.open && !d.contains(e.target)) d.open = false; }));
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  filterMenus.forEach((d) => { if (d.open) { d.open = false; $('summary', d).focus(); } });
+});
+
 // Newest date first. Same-day brews: the one logged last comes first.
 const newestFirst = () => [...brews].reverse().sort((a, b) => b.date.localeCompare(a.date));
 
+let filtersBuiltFor = null;
 function render() {
+  if (filtersBuiltFor !== brews) { buildFilters(); filtersBuiltFor = brews; } // only when the brews themselves change
   const query = $('#search').value.trim();
-  const shown = newestFirst().filter((b) => matches(b, query));
+  const shown = newestFirst().filter((b) => matches(b, query) && passesFilters(b));
   $('#brews').replaceChildren(...shown.map(card));
-  $('#search-wrap').hidden = brews.length === 0;
+  $('#search-wrap').hidden = $('#filters').hidden = brews.length === 0;
+  showChosen();
+  $('#result-count').textContent = shown.length === brews.length
+    ? `${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}` : `${shown.length} of ${brews.length} brews`;
   $('#empty').hidden = shown.length > 0;
   $('#empty').textContent = brews.length
-    ? `No brews match “${query}”.`
+    ? 'No brews match your search and filters.'
     : canEdit() ? 'No brews yet. Tap New brew to log your first one.' : 'No brews logged yet.';
   // Roasters you've used before show up as suggestions in the Roaster field.
   const roasters = [...new Set(brews.map((b) => b.roaster).filter(Boolean))].sort((a, b) => a.localeCompare(b));

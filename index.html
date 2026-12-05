@@ -44,6 +44,22 @@
         <input type="search" id="search" aria-label="Search brews" placeholder="Search coffee, roaster, notes…"
                autocomplete="off" spellcheck="false" enterkeyhint="search">
       </label>
+      <div class="filters" id="filters" hidden>
+        <details class="filter" data-facet="roaster">
+          <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Roaster<span class="chosen"></span></summary>
+          <div class="menu" role="group" aria-label="Filter by roaster"></div>
+        </details>
+        <details class="filter" data-facet="process">
+          <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Process<span class="chosen"></span></summary>
+          <div class="menu" role="group" aria-label="Filter by process"></div>
+        </details>
+        <details class="filter" data-facet="recommend">
+          <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Overall<span class="chosen"></span></summary>
+          <div class="menu" role="group" aria-label="Filter by overall"></div>
+        </details>
+        <button type="button" class="btn ghost sm" id="clear-filters" hidden>Reset<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <span class="result-count" id="result-count"></span>
+      </div>
       <ol class="brews" id="brews"></ol>
       <p class="empty" id="empty" hidden></p>
     </section>

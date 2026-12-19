@@ -111,5 +111,22 @@
     "time": "2:20",
     "recommend": "",
     "notes": "bright and clear. Quite good, a little watery. \nNext time a bit finer grind should be tried."
+  },
+  {
+    "id": "3bb22464-5d58-47b5-95de-296a5ac72ca1",
+    "coffee": "Ethiopia, Tatmara",
+    "roaster": "Tim Windelboe",
+    "process": "Washed",
+    "date": "2026-12-18",
+    "method": "Orea O1",
+    "dose": 10,
+    "water": 150,
+    "waterType": "Friedrips",
+    "temp": 94,
+    "grinder": "k6",
+    "grind": 110,
+    "time": "1:50",
+    "recommend": "yes",
+    "notes": "Bright, citrus, smooth"
   }
 ]

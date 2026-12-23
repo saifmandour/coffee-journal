@@ -334,6 +334,21 @@ function updateHints() {
 }
 form.addEventListener('input', updateHints);
 
+// Time: just type the digits and the colon goes in by itself (245 → 2:45, 1045 → 10:45).
+// Phones show the number pad for this field, which has no colon key.
+const timeField = form.elements.time;
+timeField.addEventListener('input', () => {
+  const digits = timeField.value.replace(/\D/g, '').slice(0, 4);
+  const formatted = digits.length > 2 ? `${Number(digits.slice(0, -2))}:${digits.slice(-2)}` : digits;
+  if (formatted !== timeField.value) timeField.value = formatted;
+});
+// Leaving the field with only one or two digits means seconds: 28 → 0:28, 75 → 1:15.
+timeField.addEventListener('change', () => {
+  if (!/^\d{1,2}$/.test(timeField.value)) return;
+  const seconds = Number(timeField.value);
+  timeField.value = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+});
+
 const verdictButtons = document.querySelectorAll('[data-recommend]');
 const syncVerdict = () => {
   verdictButtons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.recommend === form.elements.recommend.value));

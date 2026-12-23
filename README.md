@@ -1,7 +1,7 @@
 # Coffee Journal
 
 A log of my specialty coffee experiments: coffee, roaster, water, temperature, grinder and grind, dose, method, time and tasting notes.
-Each brew can have taste ratings (acidity, sweetness, body and bitterness, 1–5). The **Stats** tab turns the log into totals,
+Each brew can have taste words (Sweet, Fruity, Bright…). Off tastes such as Sour or Bitter come with a tip for next time. The **Stats** tab turns the log into totals,
 typical settings of the brews you recommend, your taste profile, and your most-used roasters, processes and methods.
 It also has a KINGrinder K6 → Comandante C40 grind converter.
 
@@ -11,7 +11,8 @@ It also has a KINGrinder K6 → Comandante C40 grind converter.
 npm start   # then open http://localhost:8080
 ```
 
-On your own computer you get a **New brew** button. Entries are saved to `brews.json`.
+On your own computer you get a **New brew** button. Entries are saved to `brews.json`, and roaster logos to `roasters.json`.
+Add roasters and logos under **Stats → Roasters → Edit roasters**, or by tapping a roaster's logo on a card.
 No dependencies are needed, only Node.
 
 ## Edit from your phone or any browser
@@ -54,24 +55,31 @@ Live at **https://saifmandour.github.io/coffee-journal/**. The repo is public.
 
 ## Grind conversion
 
-K6 ↔ Comandante C40 (stock), both counted from zero (burrs touching). It comes in two straight parts that meet at **K6 80 = C40 25**:
+**1 C40 click ≈ 3.625 K6 clicks** (stock axle), at any setting. Each grinder is counted from its own zero:
+the K6 where the dial stops at 0, the C40 where the handle stops falling under its own weight. Red Clix doubles the C40 number.
 
-| K6 range | K6 clicks per C40 click | Based on |
+It's the ratio of vertical burr travel per click:
+
+| | µm per click | Source |
 |---|---|---|
-| 0–80 | 3.2 | Zero point plus my note K6 80 ≈ C40 25 |
-| 80+ | 6 | My taste notes: K6 80 ≈ 25, 100 ≈ 28, 110 ≈ 30 |
+| K6 | 16 | KINGrinder's spec, assumed to be vertical travel |
+| C40 with Red Clix | 29 | "Vertical burr pitch" on the [RX35 data sheet](https://homebaristashop.ch/wp-content/uploads/2018/07/Information-Red-Clix-Drivetrain.pdf) |
+| C40 stock | 58 | One stock click is two Red Clix clicks |
 
-Red Clix doubles the C40 number. To change it, edit `BEND` and `K6_PER_C40` at the top of `app.js`.
+The 30 µm usually quoted for the C40 (15 µm with Red Clix) is the change in particle size, not burr travel.
 
-Checked against published settings. The C40 ranges come from Comandante and other guides, the K6 ranges from what's published online:
+Checked against my taste notes: K6 100 ≈ 28 and 110 ≈ 30 fit. 80 ≈ 25 doesn't, the ratio gives 22.
 
-| Method | C40 | → K6 (this conversion) | K6 published online |
+Checked against both makers' settings ([K6 manual](https://www.kingrinder.com/manual),
+[Comandante UK](https://comandantegrinder.co.uk/blogs/news/your-first-week-with-a-comandante)):
+
+| Method | K6 manual | → C40 (this conversion) | Comandante range |
 |---|---|---|---|
-| Espresso | 7–13 | 22–42 | 22–45 (HCG), 35–50 (reviewers), 25–60 (KINGrinder) |
-| Moka pot | 15–20 | 48–64 | 43–78 (HCG), 60–90 (KINGrinder) |
-| Pour-over | 18–28 | 58–98 | 49–110 (HCG), 80–110 (reviewers), 90–120 (KINGrinder) |
-| French press | 26–37 | 86–152 | 82–154 (HCG), 150 (KINGrinder) |
+| Turkish | 20 | 5.5 | 3–8 |
+| Espresso | 40 | 11 | 7–13 |
+| Moka pot | 65 | 18 | 14–20 |
+| Pour-over | 100 | 27.6 | 18–35 |
+| French press | 120 | 33 | 25–35 |
 
-A single ratio can't fit everything. 3.2 misses the K6 110 note by 4 clicks, and 4.5, from matching brew-method midpoints,
-misses all three notes by 6–7 clicks. KINGrinder's own chart runs coarser than real use in the middle range.
-Burr travel (16 µm per K6 click, 30 µm per C40 click) doesn't give an equal grind, because the burrs are shaped differently.
+Treat it as a starting point, within about 2 C40 clicks. I found no lab particle measurements for either grinder,
+and Honest Coffee Guide's ranges come out nearer 3.2. To change it, edit `TRAVEL_UM` at the top of `app.js`.

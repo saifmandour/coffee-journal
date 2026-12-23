@@ -1,16 +1,12 @@
-// Same grind on both grinders: KINGrinder K6 clicks ↔ Comandante C40 clicks (stock), both counted
-// from zero (burrs touching). Two straight parts that meet at K6 80 = C40 25:
-//   fine,   K6 0–80: 3.2 K6 clicks per C40 click. Puts Comandante's espresso range (7–13) at K6 22–42,
-//                    in line with K6 espresso settings published online (22–45).
-//   coarse, K6 80+:  6 K6 clicks per C40 click, fitted to my taste notes (80 ≈ 25, 100 ≈ 28, 110 ≈ 30).
-//                    Puts Comandante's French press range (26–37) at K6 86–152, matching published K6
-//                    French press settings (82–154, KINGrinder: 150).
-// A single ratio can't fit both: 3.2 misses the notes at 110 by 4 clicks, and 6 makes espresso far too coarse.
-const BEND = { k6: 80, c40: 25 };
-const K6_PER_C40 = { fine: 3.2, coarse: 6 };
-// Burr travel per click (µm), from the spec sheets. For reference only: the burrs differ,
-// so equal travel is NOT an equal grind.
-const TRAVEL_UM = { k6: 16, stock: 30, redclix: 15 };
+// Same grind on both grinders: KINGrinder K6 clicks ↔ Comandante C40 clicks, each counted from its own zero.
+// The conversion is the ratio of vertical burr travel per click (µm): 58 / 16 = 3.625 K6 clicks per stock C40 click.
+//   k6:      16, KINGrinder's spec (60 clicks a turn). Assumed to be vertical travel.
+//   redclix: 29, "vertical burr pitch" on Comandante's RX35 data sheet. The 15 µm (30 stock) usually quoted
+//            is the change in particle size, not travel, so don't use it here.
+//   stock:   58, one stock click is two Red Clix clicks.
+// Checks: my taste notes K6 100 ≈ 28 and 110 ≈ 30 fit (80 ≈ 25 doesn't, this gives 22), and every setting in
+// the K6 manual lands inside Comandante's range for that method. See README.
+const TRAVEL_UM = { k6: 16, stock: 58, redclix: 29 };
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const fmt = (n) => +n.toFixed(1);
@@ -30,15 +26,10 @@ const GRINDER_NAMES = { k6: 'KINGrinder K6', c40: 'Comandante C40' };
 const c40Mode = () => $('[name=c40]:checked').value; // 'stock' | 'redclix'
 const redClix = () => c40Mode() === 'redclix'; // Red Clix steps are half-size: twice the clicks
 
-const scale = () => (redClix() ? 2 : 1);
-const toC40 = (k6) =>
-  (k6 <= BEND.k6 ? k6 / K6_PER_C40.fine : BEND.c40 + (k6 - BEND.k6) / K6_PER_C40.coarse) * scale();
-function toK6(c40) {
-  const c = c40 / scale();
-  return c <= BEND.c40 ? c * K6_PER_C40.fine : BEND.k6 + (c - BEND.c40) * K6_PER_C40.coarse;
-}
-// K6 clicks per Comandante click at a given K6 setting: how much to turn when dialing in.
-const stepAt = (k6) => (k6 < BEND.k6 ? K6_PER_C40.fine : K6_PER_C40.coarse) / scale();
+// K6 clicks per Comandante click: how much to turn when dialing in.
+const k6PerC40 = () => TRAVEL_UM[c40Mode()] / TRAVEL_UM.k6;
+const toC40 = (k6) => k6 / k6PerC40();
+const toK6 = (c40) => c40 * k6PerC40();
 
 // The same grind on the other grinder, rounded to a click you can actually set.
 const otherGrinder = (grinder) => (grinder === 'c40' ? 'k6' : 'c40');
@@ -53,9 +44,7 @@ function convert(from = 'k6') {
   const travel = (input, um) => (input.value === '' ? '' : `${input.value * um} µm burr travel`);
   $('#cv-k6-um').textContent = travel(cv.k6, TRAVEL_UM.k6);
   $('#cv-c40-um').textContent = travel(cv.c40, TRAVEL_UM[c40Mode()]);
-  const k6 = parseFloat(cv.k6.value);
-  $('#cv-step').textContent = isNaN(k6) ? ''
-    : `Around here, 1 ${redClix() ? 'Red Clix' : 'Comandante'} click ≈ ${fmt(stepAt(k6))} K6 clicks.`;
+  $('#cv-step').textContent = `1 ${redClix() ? 'Red Clix' : 'Comandante'} click ≈ ${fmt(k6PerC40())} K6 clicks.`;
 }
 for (const [key, input] of Object.entries(cv)) input.addEventListener('input', () => convert(key));
 
@@ -67,11 +56,63 @@ document.querySelectorAll('[name=c40]').forEach((r) => r.addEventListener('chang
   render(); // cards show the Comandante equivalent too
 }));
 
+// ---------- Roaster logos ----------
+// roasters.json holds the roasters you added and their logos: { "la cabra": { name: "La Cabra", logo: "data:image/…" } }.
+// The logo is optional; without one, the initials show.
+let roasterBook = {};
+const logoOf = (name) => roasterBook[logoKey(name)]?.logo;
+const logoKey = (name) => fold((name || '').trim());
+function roasterMark(name, picture = logoOf(name)) {
+  const mark = el('span', 'roaster-mark', picture ? '' : initials(name));
+  mark.setAttribute('aria-hidden', 'true');
+  if (picture) mark.append(Object.assign(new Image(), { src: picture, alt: '' }));
+  return mark;
+}
+
+// Shrink any picture to a small square. See-through logos get a background they stay readable on.
+const LOGO_SIZE = 128;
+async function toLogo(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = Object.assign(new Image(), { src: url });
+    await img.decode();
+    const canvas = Object.assign(el('canvas'), { width: LOGO_SIZE, height: LOGO_SIZE });
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const w = img.naturalWidth || LOGO_SIZE, h = img.naturalHeight || LOGO_SIZE;
+    const draw = (room) => {
+      const zoom = room / Math.max(w, h);
+      ctx.drawImage(img, (LOGO_SIZE - w * zoom) / 2, (LOGO_SIZE - h * zoom) / 2, w * zoom, h * zoom);
+    };
+    // First pass, stretched to fill: is it see-through, how bright is it, and what colour is its corner?
+    ctx.drawImage(img, 0, 0, LOGO_SIZE, LOGO_SIZE);
+    const { data } = ctx.getImageData(0, 0, LOGO_SIZE, LOGO_SIZE);
+    let light = 0, solid = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 128) continue;
+      solid++;
+      light += (data[i] + data[i + 1] + data[i + 2]) / 3;
+    }
+    const seeThrough = solid < data.length / 4 * 0.98;
+    ctx.clearRect(0, 0, LOGO_SIZE, LOGO_SIZE);
+    ctx.fillStyle = seeThrough ? (light / solid > 190 ? '#171717' : '#ffffff') : `rgb(${data[0]} ${data[1]} ${data[2]})`;
+    ctx.fillRect(0, 0, LOGO_SIZE, LOGO_SIZE);
+    draw(seeThrough ? LOGO_SIZE * 0.8 : LOGO_SIZE);
+    return canvas.toDataURL('image/webp', 0.9); // Safari saves a PNG instead, which is fine
+  } finally { URL.revokeObjectURL(url); }
+}
+
 // ---------- Brew list ----------
+// "La Cabra" → LC, "Günter Coffee Roasters" → GC, "Swerl" → S
+const initials = (name) => name.trim().split(/\s+/).slice(0, 2).map((word) => [...word][0].toUpperCase()).join('');
+
 function card(b) {
   const li = $('#brew-card').content.firstElementChild.cloneNode(true);
   $('.coffee', li).textContent = b.coffee;
-  $('.roaster', li).textContent = b.roaster || '';
+  if (b.roaster) {
+    const mark = roasterMark(b.roaster);
+    $('.roaster', li).append(mark, b.roaster);
+    if (canEdit()) mark.addEventListener('click', openRoasters); // shortcut; the button is on the Stats page
+  }
   const date = $('.date', li);
   date.dateTime = b.date;
   date.textContent = formatDate(b.date);
@@ -102,13 +143,10 @@ function card(b) {
     b.dose && b.water && ['Ratio', `1:${fmt(b.water / b.dose)}`],
     b.grind != null && [GRINDER_NAMES[otherGrinder(grinder)], `≈ ${onOtherGrinder(b.grind, grinder)} clicks`],
     b.waterType && ['Water', b.waterType],
-    ...Object.entries(TASTES).map(([key, label]) => b[key] && [label, meter(b[key])]),
+    tasteOf(b).length && ['Taste', tasteOf(b).join(', ')],
+    nextTime(tasteOf(b)) && ['Next time', nextTime(tasteOf(b)).replace(/^./, (c) => c.toUpperCase())],
   ].filter(Boolean);
-  $('.extra', li).replaceChildren(...extras.flatMap(([label, value]) => {
-    const dd = el('dd');
-    dd.append(value);
-    return [el('dt', '', label), dd];
-  }));
+  $('.extra', li).replaceChildren(...extras.flatMap(([label, value]) => [el('dt', '', label), el('dd', '', value)]));
   $('.more', li).hidden = !extras.length;
 
   const edit = $('.edit', li);
@@ -132,14 +170,22 @@ const PROCESSES = [
   'Monsooned', 'Decaf: Swiss Water', 'Decaf: Sugarcane (EA)', 'Decaf: CO₂', 'Decaf: Mountain Water',
 ];
 
-// Taste, each 1 (low) to 5 (high). Only what you rated is stored; the rest is null.
-const TASTES = { acidity: 'Acidity', sweetness: 'Sweetness', body: 'Body', bitterness: 'Bitterness' };
-const TASTE_MAX = 5;
-// A bar with its number: ▬▬▬▬── 4
-function meter(value) {
-  const box = el('span', 'meter');
-  box.append(bar(value / TASTE_MAX), el('span', 'meter-value', fmt(value)));
-  return box;
+// Taste in plain words. Stored as a list, e.g. ["Sweet", "Watery"].
+const GOOD_TASTES = ['Sweet', 'Fruity', 'Bright', 'Floral', 'Chocolatey', 'Nutty', 'Smooth'];
+// Each "off" taste comes with the usual fix. Sour: too little extracted. Bitter or dry: too much. Watery: too weak.
+const OFF_TASTES = {
+  Sour: 'grind finer or brew a little hotter',
+  Bitter: 'grind coarser or brew a little cooler',
+  Watery: 'grind finer or use more coffee',
+  Dry: 'grind coarser or pour more gently',
+};
+const isOff = (word) => word in OFF_TASTES;
+const tasteOf = (b) => b.taste || [];
+function nextTime(words) {
+  const off = words.filter(isOff);
+  // Sour and bitter together usually means water ran through unevenly, so "finer" and "coarser" don't help.
+  if (off.includes('Sour') && (off.includes('Bitter') || off.includes('Dry'))) return 'pour more evenly, so all the coffee gets wet';
+  return off.length ? OFF_TASTES[off[0]] : '';
 }
 function bar(share) {
   const track = el('span', 'track');
@@ -157,7 +203,7 @@ const formatDate = (iso) => new Date(`${iso}T00:00`).toLocaleDateString(undefine
 // Matches everything written on a card. Every word must match, and accents don't matter ("cafe" finds "Café").
 const fold = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 function matches(b, query) {
-  const text = fold([b.coffee, b.roaster, b.process, b.method, b.waterType, b.notes, VERDICTS[b.recommend], GRINDER_NAMES[b.grinder || 'k6'],
+  const text = fold([b.coffee, b.roaster, b.process, b.method, b.waterType, b.notes, ...tasteOf(b), VERDICTS[b.recommend], GRINDER_NAMES[b.grinder || 'k6'],
     b.date, formatDate(b.date)].filter(Boolean).join(' '));
   return fold(query).split(/\s+/).filter(Boolean).every((word) => text.includes(word));
 }
@@ -248,9 +294,8 @@ function render() {
   $('#empty').textContent = brews.length
     ? 'No brews match your search and filters.'
     : canEdit() ? 'No brews yet. Tap New brew to log your first one.' : 'No brews logged yet.';
-  // Roasters you've used before show up as suggestions in the Roaster field.
-  const roasters = [...new Set(brews.map((b) => b.roaster).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  $('#roasters').replaceChildren(...roasters.map((r) => new Option(r)));
+  // Roasters you've used or added show up as suggestions in the Roaster field.
+  $('#roasters').replaceChildren(...allRoasters().map((r) => r.label).sort((a, b) => a.localeCompare(b)).map((r) => new Option(r)));
   // Processes: the common list, then any of your own that aren't in it (ignoring case and accents).
   const known = new Set(PROCESSES.map(fold));
   const own = [...new Set(brews.map((b) => b.process).filter((p) => p && !known.has(fold(p))))].sort((a, b) => a.localeCompare(b));
@@ -284,6 +329,11 @@ function groupBy(list, value) {
 function panel(title, subtitle, ...content) {
   const box = el('section', 'card panel');
   box.append(el('h2', '', title), el('p', 'panel-sub', subtitle), ...content);
+  if (title === 'Roasters' && canEdit()) {
+    const logosButton = Object.assign(el('button', 'btn outline sm panel-action', 'Edit roasters'), { type: 'button' });
+    logosButton.addEventListener('click', openRoasters);
+    box.append(logosButton);
+  }
   return box;
 }
 
@@ -301,18 +351,21 @@ function numbers(pairs) {
   return dl;
 }
 
-// Ranked bars. Each row is a button that shows those brews.
-function ranking(groups, show) {
+// Ranked bars. With `show`, each row is a button that shows those brews.
+function ranking(groups, show, mark) {
   const list = el('ul', 'ranking');
   for (const g of groups) {
     const liked = g.brews.filter((b) => b.recommend === 'yes').length;
     const name = el('span', 'rank-name', g.label);
-    if (liked) name.append(el('span', 'rank-liked', `${liked} recommended`));
-    const row = el('button', 'rank');
-    row.type = 'button';
+    if (mark) name.prepend(mark(g.label));
+    if (liked && show) name.append(el('span', 'rank-liked', `${liked} recommended`));
+    const row = el(show ? 'button' : 'div', 'rank');
     row.append(name, bar(g.brews.length / groups[0].brews.length), el('span', 'rank-count', g.brews.length));
-    row.setAttribute('aria-label', `${g.label}: ${plural(g.brews.length, 'brew')}, ${liked} recommended. Show them`);
-    row.addEventListener('click', () => show(g));
+    if (show) {
+      row.type = 'button';
+      row.setAttribute('aria-label', `${g.label}: ${plural(g.brews.length, 'brew')}, ${liked} recommended. Show them`);
+      row.addEventListener('click', () => show(g));
+    }
     const li = el('li');
     li.append(row);
     list.append(li);
@@ -368,43 +421,39 @@ function renderStats() {
     return recipe;
   });
 
-  const tasted = liked.filter((b) => Object.keys(TASTES).some((key) => b[key]));
-  const profile = el('dl', 'extra taste-profile');
-  for (const [key, label] of Object.entries(TASTES)) {
-    const values = tasted.map((b) => b[key]).filter(Boolean);
-    if (!values.length) continue;
-    const dd = el('dd');
-    dd.append(meter(values.reduce((sum, v) => sum + v, 0) / values.length));
-    profile.append(el('dt', '', label), dd);
-  }
+  const tasted = liked.filter((b) => tasteOf(b).some((word) => !isOff(word)));
+  const words = GOOD_TASTES.map((word) => ({ label: word, brews: tasted.filter((b) => tasteOf(b).includes(word)) }))
+    .filter((g) => g.brews.length).sort((a, b) => b.brews.length - a.brews.length);
 
   const known = (groups) => groups.reduce((sum, g) => sum + g.brews.length, 0);
   $('#stats').replaceChildren(
     totals,
     panel('Recipes that worked', recipes.length ? 'Typical settings of the recommended brews, by method.'
       : 'Settings of recommended brews show up here.', ...recipes),
-    panel('Taste profile', tasted.length ? `Average of ${plural(tasted.length, 'recommended brew')}, from 1 (low) to ${TASTE_MAX} (high).`
-      : 'Shows up once recommended brews have taste ratings.', ...(tasted.length ? [profile] : [])),
+    panel('Taste profile', tasted.length ? `How ${plural(tasted.length, 'recommended brew')} tasted.`
+      : 'Shows up once recommended brews have taste words.', ...(tasted.length ? [ranking(words)] : [])),
     ...[
-      ['Roasters', roasters, (g) => showBrews({ facet: 'roaster', key: g.key })],
+      ['Roasters', roasters, (g) => showBrews({ facet: 'roaster', key: g.key }), roasterMark],
       ['Processes', processes, (g) => showBrews({ facet: 'process', key: g.key })],
       ['Methods', methods, (g) => showBrews({ query: g.label })],
-    ].filter(([, groups]) => groups.length).map(([title, groups, show]) => panel(title,
+    ].filter(([, groups]) => groups.length).map(([title, groups, show, mark]) => panel(title,
       `Brews per ${title === 'Processes' ? 'process' : title.slice(0, -1).toLowerCase()}${known(groups) < all.length ? `, for the ${known(groups)} of ${all.length} that have one` : ''}. Tap one to see them.`,
-      ranking(groups, show))),
+      ranking(groups, show, mark))),
   );
 }
 
 // ---------- Owner sign-in (public site) ----------
 // Saves go straight to GitHub using a fine-grained key that can only write to this repo. The key stays
 // in this browser, and GitHub checks it on every save. There's no server here for bots to attack.
-const FILE_API = 'https://api.github.com/repos/saifmandour/coffee-journal/contents/brews.json';
+const REPO_API = 'https://api.github.com/repos/saifmandour/coffee-journal/contents/';
+const BREWS = 'brews.json';
+const LOGOS = 'roasters.json';
 const KEY_STORE = 'coffee-journal:github-key';
 let githubKey = LOCAL ? null : localStorage.getItem(KEY_STORE);
-let fileSha = null; // GitHub's version id for brews.json. A save is refused if it changed elsewhere first.
+let shas = {}; // GitHub's version id per file. A save is refused if the file changed elsewhere first.
 const canEdit = () => LOCAL || !!githubKey;
 
-const github = (key, options = {}) => fetch(FILE_API, {
+const github = (key, file, options = {}) => fetch(REPO_API + file, {
   ...options,
   cache: 'no-store',
   headers: { Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
@@ -417,19 +466,21 @@ const toBase64 = (text) => {
 const fromBase64 = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
 
 // Signed in: read straight from GitHub, so you see your latest save before Pages republishes.
-async function loadBrews() {
+async function load(file, fallback) {
   if (githubKey) {
-    const res = await github(githubKey);
+    const res = await github(githubKey, file);
     if (res?.ok) {
-      const file = await res.json();
-      fileSha = file.sha;
-      return JSON.parse(fromBase64(file.content));
+      const { sha, content } = await res.json();
+      shas[file] = sha;
+      return JSON.parse(fromBase64(content));
     }
     if (res?.status === 401) signOut(); // key expired or revoked
   }
-  const res = await fetch('brews.json', { cache: 'no-store' }).catch(() => null);
-  return res?.ok ? res.json() : [];
+  const res = await fetch(file, { cache: 'no-store' }).catch(() => null);
+  return res?.ok ? res.json() : fallback;
 }
+const loadBrews = () => load(BREWS, []);
+const loadLogos = () => load(LOGOS, {}).then((data) => { roasterBook = data; render(); });
 
 function applyEditMode() {
   $('#new-brew').hidden = !canEdit();
@@ -438,7 +489,7 @@ function applyEditMode() {
 }
 function signOut() {
   githubKey = null;
-  fileSha = null;
+  shas = {};
   localStorage.removeItem(KEY_STORE);
   applyEditMode();
 }
@@ -454,13 +505,14 @@ signinForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const fail = (message) => { $('#signin-error').textContent = message; $('#signin-error').hidden = false; };
   const key = signinForm.elements.key.value.trim();
-  const res = await busy(signinForm, () => github(key));
+  const res = await busy(signinForm, () => github(key, BREWS));
   if (!res) return fail("Couldn't reach GitHub. Check your connection and try again.");
   if (!res.ok) return fail("That key didn't work. Check you copied all of it and that it has access to coffee-journal.");
   const file = await res.json();
   githubKey = key;
   localStorage.setItem(KEY_STORE, key);
-  fileSha = file.sha;
+  shas[BREWS] = file.sha;
+  loadLogos();
   brews = JSON.parse(fromBase64(file.content));
   applyEditMode();
   signin.close();
@@ -519,30 +571,63 @@ verdictButtons.forEach((b) => b.addEventListener('click', () => {
   syncVerdict();
 }));
 
-// Taste sliders start as "not rated", so an untouched one never saves a value. Tap the number to clear it.
-const tasteSliders = document.querySelectorAll('[data-taste]');
-const isRated = (slider) => slider.dataset.rated === 'true';
-function setTaste(slider, value) {
-  slider.dataset.rated = !!value;
-  slider.value = value || Math.ceil(TASTE_MAX / 2);
-  slider.style.setProperty('--share', value ? `${((value - 1) / (TASTE_MAX - 1)) * 100}%` : '0%');
-  slider.setAttribute('aria-valuetext', value ? `${value} of ${TASTE_MAX}` : 'not rated');
-  const clear = $(`[data-clear="${slider.dataset.taste}"]`);
-  clear.textContent = value || '–';
-  clear.disabled = !value;
-  clear.setAttribute('aria-label', value ? `${TASTES[slider.dataset.taste]} ${value}. Clear` : 'Not rated');
+// Taste words: tap to choose, tap again to clear, as many as fit.
+for (const box of document.querySelectorAll('[data-words]')) {
+  for (const word of box.dataset.words === 'off' ? Object.keys(OFF_TASTES) : GOOD_TASTES) {
+    const chip = Object.assign(el('button', 'chip', word), { type: 'button' });
+    chip.addEventListener('click', () => {
+      chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') !== 'true');
+      showTip();
+    });
+    box.append(chip);
+  }
 }
-tasteSliders.forEach((slider) => {
-  slider.addEventListener('input', () => setTaste(slider, +slider.value));
-  slider.addEventListener('click', () => setTaste(slider, +slider.value)); // tapping the middle doesn't fire "input"
-  $(`[data-clear="${slider.dataset.taste}"]`).addEventListener('click', () => setTaste(slider, null));
+const chips = document.querySelectorAll('.chip');
+const chosenTastes = () => [...chips].filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.textContent);
+function showTip() {
+  const tip = nextTime(chosenTastes());
+  $('#taste-tip').textContent = tip && `Next time: ${tip}.`;
+}
+
+// Roaster logo: tap the square to pick a picture, or paste one into the form. It's saved together with the brew.
+let newLogo = null;
+const logoPick = $('#logo-pick');
+const logoIcon = logoPick.firstElementChild;
+const roasterField = form.elements.roaster;
+function showLogo() {
+  const name = roasterField.value.trim();
+  const picture = newLogo || logoOf(name);
+  logoPick.replaceChildren(name && picture ? roasterMark(name, picture) : logoIcon);
+  logoPick.disabled = !name;
+  logoPick.setAttribute('aria-label', `${picture ? 'Change' : 'Add'} logo${name ? ` for ${name}` : ''}`);
+  $('#logo-hint').textContent = name && !picture ? 'Tap the square to add a logo' : '';
+}
+async function useLogo(file) {
+  if (!file || !roasterField.value.trim()) return;
+  try {
+    newLogo = await toLogo(file);
+    showLogo();
+  } catch { $('#logo-hint').textContent = "Couldn't read that picture. Try a PNG or JPG."; }
+}
+roasterField.addEventListener('input', () => {
+  if (logoOf(roasterField.value)) newLogo = null; // switched to a roaster that has its own logo
+  showLogo();
+});
+logoPick.addEventListener('click', () => $('#logo-file').click());
+$('#logo-file').addEventListener('change', (e) => { useLogo(e.target.files[0]); e.target.value = ''; });
+form.addEventListener('paste', (e) => {
+  const file = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'));
+  if (file) { e.preventDefault(); useLogo(file); }
 });
 
 function openSheet(brew) {
   for (const el of form.elements) if (el.name && el.type !== 'radio') el.value = brew[el.name] ?? '';
   form.elements.grinder.value = brew.grinder || 'k6';
   syncVerdict();
-  tasteSliders.forEach((slider) => setTaste(slider, brew[slider.dataset.taste]));
+  newLogo = null;
+  showLogo();
+  chips.forEach((c) => c.setAttribute('aria-pressed', tasteOf(brew).includes(c.textContent)));
+  showTip();
   $('#sheet-title').textContent = brew.id ? 'Edit brew' : 'New brew';
   $('#delete').hidden = !brew.id;
   $('#form-error').hidden = true;
@@ -550,8 +635,8 @@ function openSheet(brew) {
   sheet.showModal();
 }
 
-async function saveLocal(next) {
-  const res = await fetch('brews.json', {
+async function saveLocal(file, next) {
+  const res = await fetch(file, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(next),
@@ -564,11 +649,11 @@ async function saveLocal(next) {
   return `Couldn't save (error ${res.status}): ${(await res.text()).slice(0, 120)}`;
 }
 
-async function saveToGitHub(next, message) {
+async function saveToGitHub(file, next, message) {
   const content = toBase64(JSON.stringify(next, null, 2) + '\n');
-  const res = await github(githubKey, { method: 'PUT', body: JSON.stringify({ message, content, sha: fileSha }) });
+  const res = await github(githubKey, file, { method: 'PUT', body: JSON.stringify({ message, content, sha: shas[file] }) });
   if (res?.ok) {
-    fileSha = (await res.json()).content.sha;
+    shas[file] = (await res.json()).content.sha;
     return '';
   }
   if (!res) return "Couldn't reach GitHub. Check your connection and try again.";
@@ -577,21 +662,27 @@ async function saveToGitHub(next, message) {
     return 'Your GitHub key has expired or was revoked. Sign in again with a new one.';
   }
   if (res.status === 409 || res.status === 422) { // changed on another device since this page loaded
-    brews = await loadBrews();
-    render();
+    if (file === LOGOS) await loadLogos();
+    else { brews = await loadBrews(); render(); }
     return 'The journal changed on another device. Reloaded the latest version, so press Save again.';
   }
   return "This key can't save to the journal. On GitHub, give it Contents: Read and write for coffee-journal.";
 }
 
-// Returns true when saved. On failure the sheet stays open with an explanation.
-async function persist(next, message) {
-  const error = LOCAL ? await saveLocal(next) : await saveToGitHub(next, message);
+// Returns '' when saved, otherwise what went wrong.
+const save = (file, next, message) => (LOCAL ? saveLocal(file, next) : saveToGitHub(file, next, message));
+async function saveFile(file, next, message) {
+  const error = await save(file, next, message);
   if (error) {
     $('#form-error').textContent = error;
     $('#form-error').hidden = false;
-    return false;
   }
+  return !error;
+}
+
+// Returns true when saved. On failure the sheet stays open with an explanation.
+async function persist(next, message) {
+  if (!(await saveFile(BREWS, next, message))) return false;
   brews = next;
   render();
   return true;
@@ -599,14 +690,22 @@ async function persist(next, message) {
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const brew = {};
+  const brew = { ...brews.find((b) => b.id === form.elements.id.value) }; // keep any fields the form doesn't show
   for (const [name, value] of new FormData(form)) {
     brew[name] = form.elements[name].type === 'number' ? (value === '' ? null : +value) : value.trim();
   }
-  tasteSliders.forEach((slider) => { brew[slider.dataset.taste] = isRated(slider) ? +slider.value : null; });
+  brew.taste = chosenTastes();
   const message = `${brew.id ? 'Edit' : 'Log'} brew: ${brew.coffee}`;
   brew.id ||= crypto.randomUUID();
-  const saved = await busy(form, () => persist([...brews.filter((b) => b.id !== brew.id), brew], message));
+  const saved = await busy(form, async () => {
+    if (newLogo && brew.roaster) { // a new logo first, once per roaster
+      const next = { ...roasterBook, [logoKey(brew.roaster)]: { name: brew.roaster, logo: newLogo } };
+      if (!(await saveFile(LOGOS, next, `Logo: ${brew.roaster}`))) return false;
+      roasterBook = next;
+      newLogo = null;
+    }
+    return persist([...brews.filter((b) => b.id !== brew.id), brew], message);
+  });
   if (saved) sheet.close();
 });
 
@@ -619,13 +718,86 @@ $('#delete').addEventListener('click', async () => {
 
 // New brews start from your latest recipe, since an experiment usually changes one thing.
 $('#new-brew').addEventListener('click', () => {
-  const taste = Object.fromEntries(Object.keys(TASTES).map((key) => [key, null]));
-  openSheet({ ...newestFirst()[0], id: '', date: today(), notes: '', recommend: '', ...taste }); // taste and verdict belong to one cup
+  openSheet({ ...newestFirst()[0], id: '', date: today(), notes: '', recommend: '', taste: [] }); // taste and verdict belong to one cup
 });
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => {
   if (e.target === d) d.close(); // tap the dimmed area
 }));
+
+// ---------- Roaster list (owner only): add roasters, and add, change or remove logos. Each change saves right away ----------
+const roasterList = $('#roaster-list');
+const roasterFile = $('#roaster-file');
+let pickingFor = null; // the roaster whose picture is being chosen
+// Everyone you've brewed (most brews first), then the ones you only added
+function allRoasters() {
+  const brewed = groupBy(newestFirst(), (b) => b.roaster);
+  const known = new Set(brewed.map((g) => g.key));
+  const added = Object.entries(roasterBook).filter(([key]) => !known.has(key)).map(([key, r]) => ({ key, label: r.name, brews: [] }));
+  return [...brewed, ...added.sort((a, b) => a.label.localeCompare(b.label))];
+}
+function openRoasters() {
+  roasterError('');
+  renderRoasters();
+  roasterList.showModal();
+}
+function renderRoasters() {
+  $('#roaster-rows').replaceChildren(...allRoasters().map((g) => {
+    const has = !!logoOf(g.label);
+    const text = el('span', 'roaster-text', g.label);
+    text.append(el('span', 'roaster-sub', g.brews.length ? plural(g.brews.length, 'brew') : 'No brews yet'));
+    const add = Object.assign(el('button', `btn sm ${has ? 'ghost' : 'outline'}`, has ? 'Change' : 'Add logo'), { type: 'button' });
+    add.setAttribute('aria-label', `${add.textContent} for ${g.label}`);
+    add.addEventListener('click', () => { pickingFor = g; roasterFile.click(); });
+    const row = el('li', 'roaster-row');
+    row.append(roasterMark(g.label), text);
+    if (has || !g.brews.length) { // with brews: removes the logo. Without: removes the roaster
+      const remove = Object.assign(el('button', 'btn sm destructive', 'Remove'), { type: 'button' });
+      remove.setAttribute('aria-label', g.brews.length ? `Remove logo for ${g.label}` : `Remove ${g.label} from the list`);
+      remove.addEventListener('click', () => {
+        const { [g.key]: gone, ...rest } = roasterBook;
+        saveRoasters(rest, `Remove ${g.brews.length ? 'logo' : 'roaster'}: ${g.label}`);
+      });
+      row.append(remove);
+    }
+    row.append(add);
+    return row;
+  }));
+}
+function roasterError(message) {
+  $('#roaster-error').textContent = message;
+  $('#roaster-error').hidden = !message;
+}
+async function saveRoasters(next, message) {
+  roasterError('');
+  roasterList.inert = true; // one change at a time
+  const error = await save(LOGOS, next, message);
+  if (!error) { roasterBook = next; render(); }
+  roasterList.inert = false;
+  renderRoasters();
+  roasterError(error.replace('press Save again', 'please try again'));
+  return !error;
+}
+async function saveLogo({ key, label }, file) {
+  const logo = await toLogo(file).catch(() => null);
+  if (!logo) return roasterError("Couldn't read that picture. Try a PNG or JPG.");
+  return saveRoasters({ ...roasterBook, [key]: { name: label, logo } }, `Logo: ${label}`);
+}
+$('#roaster-add').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const field = e.target.elements.name;
+  const name = field.value.trim().replace(/\s+/g, ' ');
+  if (!name) return;
+  const known = allRoasters().find((g) => g.key === logoKey(name));
+  if (known) return roasterError(`${known.label} is already in your list.`);
+  if (await saveRoasters({ ...roasterBook, [logoKey(name)]: { name } }, `Add roaster: ${name}`)) field.value = '';
+  field.focus();
+});
+roasterFile.addEventListener('change', () => {
+  const file = roasterFile.files[0];
+  if (file) saveLogo(pickingFor, file);
+  roasterFile.value = ''; // so the same picture can be chosen again
+});
 
 // ---------- Tabs: the highlight slides to the selected option (Watermelon's animated Tabs) ----------
 const tabGroups = document.querySelectorAll('.segmented');
@@ -665,3 +837,4 @@ route();
 convert();
 applyEditMode();
 loadBrews().then((data) => { brews = data; render(); });
+loadLogos();

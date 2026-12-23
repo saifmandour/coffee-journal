@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <!-- Only this site's own files may run, and only GitHub's API may be contacted. This keeps the sign-in key safe from injected scripts. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; manifest-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
   <title>Coffee Journal</title>
   <meta name="description" content="My specialty coffee experiments: coffee, roaster, water, temperature, grind and how it tasted. Plus a KINGrinder K6 ↔ Comandante C40 grind converter.">
   <!-- Link previews when the URL is shared -->
@@ -94,15 +94,15 @@
 
       <p class="note" id="cv-step"></p>
       <p class="note">
-        <strong>How it's built:</strong> my own taste notes say K6 80 is like Comandante 25, 100 like 28, and 110 like 30.
-        That's about 6 K6 clicks per Comandante click from 80 upward. Below 80 it runs straight to zero, where both sets of burrs touch,
-        so 3.2 K6 clicks per Comandante click. Published settings agree: Comandante's espresso range (7–13) lands at K6 22–42,
-        and its French press range (26–37) at K6 86–152, in line with K6 settings found online. Red Clix doubles the Comandante number.
+        <strong>How it's built:</strong> one Comandante click moves the burrs as far as about 3.6 K6 clicks, at any setting.
+        It matches two of my three taste notes: K6 100 is like Comandante 28, and 110 like 30. The third, 80 like 25, comes out at 22.
+        The settings in the K6 manual also land inside Comandante's ranges, from Turkish to French press.
+        Treat it as a starting point, within about 2 Comandante clicks. Red Clix doubles the Comandante number.
       </p>
       <p class="note">
-        <strong>Microns:</strong> one K6 click moves the burrs 16 µm, and one Comandante click about 30 µm (15 µm with Red Clix).
-        The burrs are shaped differently, so the same movement doesn't give the same grind.
-        That's why the conversion comes from tasting rather than from microns.
+        <strong>Microns:</strong> one K6 click moves the burrs 16 µm, and one Comandante click about 58 µm (29 µm with Red Clix).
+        The 30 µm often quoted for the Comandante is the change in particle size, not burr movement.
+        None of these numbers are the size of the grounds.
       </p>
     </section>
   </main>
@@ -121,12 +121,17 @@
 
       <div class="sheet-body">
         <input type="hidden" name="id">
-        <label class="field">Coffee
+        <label class="field wide">Coffee
           <input name="coffee" required placeholder="Ethiopia Guji, washed" autocomplete="off">
         </label>
-        <label class="field">Roaster
-          <input name="roaster" list="roasters" placeholder="Pick or type a new one" autocomplete="off">
-        </label>
+        <div class="field wide"><label for="roaster">Roaster</label>
+          <div class="roaster-field">
+            <button type="button" class="logo-pick" id="logo-pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg></button>
+            <input id="roaster" name="roaster" list="roasters" placeholder="Pick or type" autocomplete="off">
+          </div>
+          <input type="file" id="logo-file" accept="image/*" hidden>
+          <span class="hint" id="logo-hint" aria-live="polite"></span>
+        </div>
         <label class="field wide">Process
           <input name="process" list="processes" placeholder="Type to search: washed, natural, anaerobic…" autocomplete="off">
         </label>
@@ -164,21 +169,13 @@
           <input name="time" pattern="\d{1,2}:[0-5]\d" placeholder="2:45" inputmode="numeric" maxlength="5" autocomplete="off">
         </label>
         <div class="field wide" role="group" aria-labelledby="taste-label">
-          <span id="taste-label">Taste <span class="hint">1 = low, 5 = high. Leave out what you're unsure about.</span></span>
-          <div class="tastes">
-            <label for="taste-acidity">Acidity</label>
-            <input type="range" id="taste-acidity" data-taste="acidity" min="1" max="5" step="1">
-            <button type="button" class="taste-value" data-clear="acidity"></button>
-            <label for="taste-sweetness">Sweetness</label>
-            <input type="range" id="taste-sweetness" data-taste="sweetness" min="1" max="5" step="1">
-            <button type="button" class="taste-value" data-clear="sweetness"></button>
-            <label for="taste-body">Body</label>
-            <input type="range" id="taste-body" data-taste="body" min="1" max="5" step="1">
-            <button type="button" class="taste-value" data-clear="body"></button>
-            <label for="taste-bitterness">Bitterness</label>
-            <input type="range" id="taste-bitterness" data-taste="bitterness" min="1" max="5" step="1">
-            <button type="button" class="taste-value" data-clear="bitterness"></button>
-          </div>
+          <span id="taste-label">It tasted <span class="hint">Tap what fits</span></span>
+          <div class="chips" data-words="good"></div> <!-- words filled in app.js -->
+        </div>
+        <div class="field wide" role="group" aria-labelledby="off-label">
+          <span id="off-label">Something off?</span>
+          <div class="chips" data-words="off"></div>
+          <span class="hint" id="taste-tip" aria-live="polite"></span>
         </div>
         <div class="field wide" role="group" aria-labelledby="recommend-label">
           <span id="recommend-label">Overall</span>
@@ -221,6 +218,26 @@
         <button type="submit" class="btn primary">Sign in</button>
       </footer>
     </form>
+  </dialog>
+
+  <!-- Owner only: every roaster you've logged or added, with their logos -->
+  <dialog class="sheet" id="roaster-list" aria-labelledby="roaster-list-title">
+    <div class="sheet-in">
+      <header class="sheet-head">
+        <h2 id="roaster-list-title">Roasters</h2>
+        <p>Add roasters and their logos. Square pictures work best.</p>
+        <button type="button" class="btn ghost icon sm close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </header>
+      <div class="roaster-scroll">
+        <form class="roaster-add" id="roaster-add">
+          <input name="name" aria-label="Roaster name" placeholder="New roaster" maxlength="60" autocomplete="off" enterkeyhint="done">
+          <button type="submit" class="btn primary">Add</button>
+        </form>
+        <p class="error" id="roaster-error" role="alert" hidden></p>
+        <ul class="roaster-rows" id="roaster-rows"></ul>
+        <input type="file" id="roaster-file" accept="image/*" hidden>
+      </div>
+    </div>
   </dialog>
 
   <datalist id="methods">

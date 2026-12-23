@@ -1,6 +1,8 @@
 # Coffee Journal
 
 A log of my specialty coffee experiments: coffee, roaster, water, temperature, grinder and grind, dose, method, time and tasting notes.
+Each brew can have taste ratings (acidity, sweetness, body and bitterness, 1–5). The **Stats** tab turns the log into totals,
+typical settings of the brews you recommend, your taste profile, and your most-used roasters, processes and methods.
 It also has a KINGrinder K6 → Comandante C40 grind converter.
 
 ## Log a brew

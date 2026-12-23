@@ -29,9 +29,10 @@
       <span class="brand"><img class="logo" src="icon.svg" alt=""><span class="brand-name">Coffee Journal</span></span>
       <nav class="segmented" aria-label="Sections">
         <a href="#brews" data-view="brews">Brews</a>
+        <a href="#stats" data-view="stats">Stats</a>
         <a href="#grinder" data-view="grinder">Grinder</a>
       </nav>
-      <button class="btn primary" id="new-brew" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New brew</button>
+      <button class="btn primary" id="new-brew" aria-label="New brew" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="btn-text">New brew</span></button>
     </div>
   </header>
 
@@ -62,6 +63,12 @@
       </div>
       <ol class="brews" id="brews"></ol>
       <p class="empty" id="empty" hidden></p>
+    </section>
+
+    <section id="view-stats" hidden>
+      <h1 class="display">Stats</h1>
+      <p class="lede" id="stats-lede"></p>
+      <div class="panels" id="stats"></div> <!-- filled in app.js from your brews -->
     </section>
 
     <section id="view-grinder" hidden>
@@ -156,6 +163,23 @@
         <label class="field">Time (m:ss)
           <input name="time" pattern="\d{1,2}:[0-5]\d" placeholder="2:45" inputmode="numeric" maxlength="5" autocomplete="off">
         </label>
+        <div class="field wide" role="group" aria-labelledby="taste-label">
+          <span id="taste-label">Taste <span class="hint">1 = low, 5 = high. Leave out what you're unsure about.</span></span>
+          <div class="tastes">
+            <label for="taste-acidity">Acidity</label>
+            <input type="range" id="taste-acidity" data-taste="acidity" min="1" max="5" step="1">
+            <button type="button" class="taste-value" data-clear="acidity"></button>
+            <label for="taste-sweetness">Sweetness</label>
+            <input type="range" id="taste-sweetness" data-taste="sweetness" min="1" max="5" step="1">
+            <button type="button" class="taste-value" data-clear="sweetness"></button>
+            <label for="taste-body">Body</label>
+            <input type="range" id="taste-body" data-taste="body" min="1" max="5" step="1">
+            <button type="button" class="taste-value" data-clear="body"></button>
+            <label for="taste-bitterness">Bitterness</label>
+            <input type="range" id="taste-bitterness" data-taste="bitterness" min="1" max="5" step="1">
+            <button type="button" class="taste-value" data-clear="bitterness"></button>
+          </div>
+        </div>
         <div class="field wide" role="group" aria-labelledby="recommend-label">
           <span id="recommend-label">Overall</span>
           <input type="hidden" name="recommend">

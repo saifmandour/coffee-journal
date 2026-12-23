@@ -14,6 +14,7 @@ const TRAVEL_UM = { k6: 16, stock: 30, redclix: 15 };
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const fmt = (n) => +n.toFixed(1);
+const el = (tag, className = '', text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
 const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local time
 // Who can edit: on your computer (npm start) the local server saves. On the public site, only someone
 // signed in with the GitHub key can, and visitors never see an edit button.
@@ -77,7 +78,6 @@ function card(b) {
   const verdict = $('.verdict', li);
   verdict.textContent = VERDICTS[b.recommend] || '';
   if (VERDICTS[b.recommend]) verdict.classList.add(b.recommend);
-  const el = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text });
   const grinder = b.grinder || 'k6'; // brews logged before the grinder choice existed were K6
 
   // Bubbles: how it was brewed, how the coffee was processed, which grinder
@@ -102,8 +102,13 @@ function card(b) {
     b.dose && b.water && ['Ratio', `1:${fmt(b.water / b.dose)}`],
     b.grind != null && [GRINDER_NAMES[otherGrinder(grinder)], `≈ ${onOtherGrinder(b.grind, grinder)} clicks`],
     b.waterType && ['Water', b.waterType],
+    ...Object.entries(TASTES).map(([key, label]) => b[key] && [label, meter(b[key])]),
   ].filter(Boolean);
-  $('.extra', li).replaceChildren(...extras.flatMap(([label, value]) => [el('dt', '', label), el('dd', '', value)]));
+  $('.extra', li).replaceChildren(...extras.flatMap(([label, value]) => {
+    const dd = el('dd');
+    dd.append(value);
+    return [el('dt', '', label), dd];
+  }));
   $('.more', li).hidden = !extras.length;
 
   const edit = $('.edit', li);
@@ -126,6 +131,22 @@ const PROCESSES = [
   // Other
   'Monsooned', 'Decaf: Swiss Water', 'Decaf: Sugarcane (EA)', 'Decaf: CO₂', 'Decaf: Mountain Water',
 ];
+
+// Taste, each 1 (low) to 5 (high). Only what you rated is stored; the rest is null.
+const TASTES = { acidity: 'Acidity', sweetness: 'Sweetness', body: 'Body', bitterness: 'Bitterness' };
+const TASTE_MAX = 5;
+// A bar with its number: ▬▬▬▬── 4
+function meter(value) {
+  const box = el('span', 'meter');
+  box.append(bar(value / TASTE_MAX), el('span', 'meter-value', fmt(value)));
+  return box;
+}
+function bar(share) {
+  const track = el('span', 'track');
+  track.append(el('span', 'fill'));
+  track.style.setProperty('--share', `${share * 100}%`);
+  return track;
+}
 
 // Overall impression: tap one to choose, tap it again to clear. Stored as 'yes', 'no' or ''.
 const VERDICTS = { yes: 'Recommended', no: 'Not for me' };
@@ -234,6 +255,144 @@ function render() {
   const known = new Set(PROCESSES.map(fold));
   const own = [...new Set(brews.map((b) => b.process).filter((p) => p && !known.has(fold(p))))].sort((a, b) => a.localeCompare(b));
   $('#processes').replaceChildren(...[...PROCESSES, ...own].map((p) => new Option(p)));
+  renderStats();
+}
+
+// ---------- Stats ----------
+// Always about all brews, not the current search. Every figure says how many brews it's based on.
+const median = (numbers) => {
+  const s = numbers.filter((n) => n != null && !isNaN(n)).sort((a, b) => a - b);
+  const mid = s.length >> 1;
+  return s.length ? (s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2) : null;
+};
+const toSeconds = (time) => (/^\d+:\d\d$/.test(time || '') ? time.split(':').reduce((m, s) => m * 60 + +s, 0) : null);
+const toTime = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds) % 60).padStart(2, '0')}`;
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+// Group brews by a value, ignoring case and accents. Largest group first.
+function groupBy(list, value) {
+  const groups = new Map();
+  for (const b of list) {
+    if (!value(b)) continue;
+    const key = fold(value(b).trim());
+    if (!groups.has(key)) groups.set(key, { key, label: value(b), brews: [] });
+    groups.get(key).brews.push(b);
+  }
+  return [...groups.values()].sort((a, b) => b.brews.length - a.brews.length || a.label.localeCompare(b.label));
+}
+
+function panel(title, subtitle, ...content) {
+  const box = el('section', 'card panel');
+  box.append(el('h2', '', title), el('p', 'panel-sub', subtitle), ...content);
+  return box;
+}
+
+// The same four-number row the brew cards use
+function numbers(pairs) {
+  const dl = el('dl', 'stats');
+  for (const [label, value, unit] of pairs) {
+    if (value == null) continue;
+    const dd = el('dd', '', value);
+    if (unit) dd.append(el('span', 'unit', unit));
+    const cell = el('div');
+    cell.append(el('dt', '', label), dd);
+    dl.append(cell);
+  }
+  return dl;
+}
+
+// Ranked bars. Each row is a button that shows those brews.
+function ranking(groups, show) {
+  const list = el('ul', 'ranking');
+  for (const g of groups) {
+    const liked = g.brews.filter((b) => b.recommend === 'yes').length;
+    const name = el('span', 'rank-name', g.label);
+    if (liked) name.append(el('span', 'rank-liked', `${liked} recommended`));
+    const row = el('button', 'rank');
+    row.type = 'button';
+    row.append(name, bar(g.brews.length / groups[0].brews.length), el('span', 'rank-count', g.brews.length));
+    row.setAttribute('aria-label', `${g.label}: ${plural(g.brews.length, 'brew')}, ${liked} recommended. Show them`);
+    row.addEventListener('click', () => show(g));
+    const li = el('li');
+    li.append(row);
+    list.append(li);
+  }
+  return list;
+}
+
+function showBrews({ facet, key, query = '' }) {
+  Object.values(chosen).forEach((keys) => keys.clear());
+  if (facet) chosen[facet].add(key);
+  $('#search').value = query;
+  buildFilters();
+  render();
+  location.hash = '#brews';
+  scrollTo(0, 0);
+}
+
+function renderStats() {
+  $('#stats-lede').textContent = brews.length ? `What ${plural(brews.length, 'brew')} so far ${brews.length === 1 ? 'has' : 'have'} shown.` : 'Stats show up here once there are brews.';
+  if (!brews.length) return $('#stats').replaceChildren();
+  const all = newestFirst();
+  const liked = all.filter((b) => b.recommend === 'yes');
+  const rated = all.filter((b) => VERDICTS[b.recommend]);
+  const roasters = groupBy(all, (b) => b.roaster);
+  const processes = groupBy(all, (b) => b.process);
+  const methods = groupBy(all, (b) => b.method);
+  const grams = all.reduce((sum, b) => sum + (b.dose || 0), 0);
+
+  const totals = el('section', 'card panel');
+  totals.append(el('h2', '', 'So far'), numbers([
+    ['Brews', all.length],
+    ['Coffees', groupBy(all, (b) => b.coffee).length],
+    ['Used', grams >= 1000 ? fmt(grams / 1000) : fmt(grams), grams >= 1000 ? 'kg' : 'g'],
+    ['Liked', rated.length ? liked.length : null, `of ${rated.length}`],
+  ]));
+
+  // Typical (median) settings of recommended brews. Per method: a V60 and an espresso have nothing to average.
+  const recipes = groupBy(liked, (b) => b.method).map((g) => {
+    const recipe = el('div', 'recipe');
+    const head = el('h3', '', g.label);
+    head.append(el('span', 'rank-liked', `from ${plural(g.brews.length, 'brew')}`));
+    const mid = (value) => median(g.brews.map(value));
+    const temp = mid((b) => b.temp);
+    const clicks = mid((b) => (b.grind == null ? null : b.grinder === 'c40' ? toK6(b.grind) : b.grind));
+    const ratio = mid((b) => (b.dose && b.water ? b.water / b.dose : null));
+    const time = mid((b) => toSeconds(b.time));
+    recipe.append(head, numbers([
+      ['Temp', temp && fmt(temp), '°C'],
+      ['K6 clicks', clicks && Math.round(clicks)],
+      ['Ratio', ratio && `1:${fmt(ratio)}`],
+      ['Time', time && toTime(time)],
+    ]));
+    return recipe;
+  });
+
+  const tasted = liked.filter((b) => Object.keys(TASTES).some((key) => b[key]));
+  const profile = el('dl', 'extra taste-profile');
+  for (const [key, label] of Object.entries(TASTES)) {
+    const values = tasted.map((b) => b[key]).filter(Boolean);
+    if (!values.length) continue;
+    const dd = el('dd');
+    dd.append(meter(values.reduce((sum, v) => sum + v, 0) / values.length));
+    profile.append(el('dt', '', label), dd);
+  }
+
+  const known = (groups) => groups.reduce((sum, g) => sum + g.brews.length, 0);
+  $('#stats').replaceChildren(
+    totals,
+    panel('Recipes that worked', recipes.length ? 'Typical settings of the recommended brews, by method.'
+      : 'Settings of recommended brews show up here.', ...recipes),
+    panel('Taste profile', tasted.length ? `Average of ${plural(tasted.length, 'recommended brew')}, from 1 (low) to ${TASTE_MAX} (high).`
+      : 'Shows up once recommended brews have taste ratings.', ...(tasted.length ? [profile] : [])),
+    ...[
+      ['Roasters', roasters, (g) => showBrews({ facet: 'roaster', key: g.key })],
+      ['Processes', processes, (g) => showBrews({ facet: 'process', key: g.key })],
+      ['Methods', methods, (g) => showBrews({ query: g.label })],
+    ].filter(([, groups]) => groups.length).map(([title, groups, show]) => panel(title,
+      `Brews per ${title === 'Processes' ? 'process' : title.slice(0, -1).toLowerCase()}${known(groups) < all.length ? `, for the ${known(groups)} of ${all.length} that have one` : ''}. Tap one to see them.`,
+      ranking(groups, show))),
+  );
 }
 
 // ---------- Owner sign-in (public site) ----------
@@ -360,10 +519,30 @@ verdictButtons.forEach((b) => b.addEventListener('click', () => {
   syncVerdict();
 }));
 
+// Taste sliders start as "not rated", so an untouched one never saves a value. Tap the number to clear it.
+const tasteSliders = document.querySelectorAll('[data-taste]');
+const isRated = (slider) => slider.dataset.rated === 'true';
+function setTaste(slider, value) {
+  slider.dataset.rated = !!value;
+  slider.value = value || Math.ceil(TASTE_MAX / 2);
+  slider.style.setProperty('--share', value ? `${((value - 1) / (TASTE_MAX - 1)) * 100}%` : '0%');
+  slider.setAttribute('aria-valuetext', value ? `${value} of ${TASTE_MAX}` : 'not rated');
+  const clear = $(`[data-clear="${slider.dataset.taste}"]`);
+  clear.textContent = value || '–';
+  clear.disabled = !value;
+  clear.setAttribute('aria-label', value ? `${TASTES[slider.dataset.taste]} ${value}. Clear` : 'Not rated');
+}
+tasteSliders.forEach((slider) => {
+  slider.addEventListener('input', () => setTaste(slider, +slider.value));
+  slider.addEventListener('click', () => setTaste(slider, +slider.value)); // tapping the middle doesn't fire "input"
+  $(`[data-clear="${slider.dataset.taste}"]`).addEventListener('click', () => setTaste(slider, null));
+});
+
 function openSheet(brew) {
   for (const el of form.elements) if (el.name && el.type !== 'radio') el.value = brew[el.name] ?? '';
   form.elements.grinder.value = brew.grinder || 'k6';
   syncVerdict();
+  tasteSliders.forEach((slider) => setTaste(slider, brew[slider.dataset.taste]));
   $('#sheet-title').textContent = brew.id ? 'Edit brew' : 'New brew';
   $('#delete').hidden = !brew.id;
   $('#form-error').hidden = true;
@@ -424,6 +603,7 @@ form.addEventListener('submit', async (e) => {
   for (const [name, value] of new FormData(form)) {
     brew[name] = form.elements[name].type === 'number' ? (value === '' ? null : +value) : value.trim();
   }
+  tasteSliders.forEach((slider) => { brew[slider.dataset.taste] = isRated(slider) ? +slider.value : null; });
   const message = `${brew.id ? 'Edit' : 'Log'} brew: ${brew.coffee}`;
   brew.id ||= crypto.randomUUID();
   const saved = await busy(form, () => persist([...brews.filter((b) => b.id !== brew.id), brew], message));
@@ -439,7 +619,8 @@ $('#delete').addEventListener('click', async () => {
 
 // New brews start from your latest recipe, since an experiment usually changes one thing.
 $('#new-brew').addEventListener('click', () => {
-  openSheet({ ...newestFirst()[0], id: '', date: today(), notes: '', recommend: '' }); // a verdict belongs to one cup
+  const taste = Object.fromEntries(Object.keys(TASTES).map((key) => [key, null]));
+  openSheet({ ...newestFirst()[0], id: '', date: today(), notes: '', recommend: '', ...taste }); // taste and verdict belong to one cup
 });
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => {
@@ -470,9 +651,8 @@ function route() {
     history.replaceState(null, '', location.pathname + location.search); // don't reopen on refresh
     if (!LOCAL && !githubKey) openSignin();
   }
-  const view = location.hash === '#grinder' ? 'grinder' : 'brews';
-  $('#view-brews').hidden = view !== 'brews';
-  $('#view-grinder').hidden = view !== 'grinder';
+  const view = { '#grinder': 'grinder', '#stats': 'stats' }[location.hash] || 'brews';
+  for (const name of ['brews', 'stats', 'grinder']) $(`#view-${name}`).hidden = view !== name;
   document.querySelectorAll('[data-view]').forEach((a) => {
     if (a.dataset.view === view) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');

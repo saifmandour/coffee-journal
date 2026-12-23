@@ -5,6 +5,9 @@ Each brew can have taste words (Sweet, Fruity, Bright…). Off tastes such as So
 typical settings of the brews you recommend, your taste profile, and your most-used roasters, processes and methods.
 It also has a KINGrinder K6 → Comandante C40 grind converter.
 
+The palette button in the header sets the look: light, dark or auto (follows the device), and neutral or **pink**, matched to my drippers.
+The choice is remembered in that browser. The colours are at the top of `style.css`.
+
 ## Log a brew
 
 ```sh
@@ -13,6 +16,7 @@ npm start   # then open http://localhost:8080
 
 On your own computer you get a **New brew** button. Entries are saved to `brews.json`, and roaster logos to `roasters.json`.
 Add roasters and logos under **Stats → Roasters → Edit roasters**, or by tapping a roaster's logo on a card.
+Tap a tag on a card (V60 Switch, Natural, Recommended…) to filter by it, and again to undo.
 No dependencies are needed, only Node.
 
 ## Edit from your phone or any browser

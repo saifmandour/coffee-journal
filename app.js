@@ -118,12 +118,18 @@ function card(b) {
   date.textContent = formatDate(b.date);
   const verdict = $('.verdict', li);
   verdict.textContent = VERDICTS[b.recommend] || '';
-  if (VERDICTS[b.recommend]) verdict.classList.add(b.recommend);
+  if (VERDICTS[b.recommend]) {
+    verdict.classList.add(b.recommend);
+    filterOnClick(verdict, 'recommend', b);
+  }
   const grinder = b.grinder || 'k6'; // brews logged before the grinder choice existed were K6
 
-  // Bubbles: how it was brewed, how the coffee was processed, which grinder
-  $('.tags', li).replaceChildren(...[b.method, b.process, GRINDER_NAMES[grinder]].filter(Boolean)
-    .map((text) => el('span', 'badge outline', text)));
+  // Bubbles: how it was brewed, how the coffee was processed, which grinder. Tap one to filter by it.
+  $('.tags', li).replaceChildren(...['method', 'process', 'grinder'].filter((facet) => FACETS[facet](b)).map((facet) => {
+    const tag = Object.assign(el('button', 'badge outline', FACETS[facet](b)), { type: 'button' });
+    filterOnClick(tag, facet, b);
+    return tag;
+  }));
 
   // The four numbers that matter, big; units small and grey so the numbers read first
   const stat = (name, value, unit) => {
@@ -215,11 +221,27 @@ $('#search').addEventListener('input', () => render());
 const FACETS = {
   roaster: (b) => b.roaster,
   process: (b) => b.process,
+  method: (b) => b.method,
+  grinder: (b) => GRINDER_NAMES[b.grinder || 'k6'],
   recommend: (b) => VERDICTS[b.recommend],
 };
-const chosen = { roaster: new Set(), process: new Set(), recommend: new Set() }; // folded keys
+const chosen = Object.fromEntries(Object.keys(FACETS).map((facet) => [facet, new Set()])); // folded keys
 const filterMenus = document.querySelectorAll('.filter');
 const passesFilters = (b) => Object.entries(chosen).every(([facet, keys]) => !keys.size || keys.has(fold(FACETS[facet](b) || '')));
+
+// A badge on a card: tap to show only brews like it, tap again to undo. Adds to whatever is already filtered.
+function filterOnClick(badge, facet, b) {
+  const key = fold(FACETS[facet](b));
+  badge.setAttribute('aria-pressed', chosen[facet].has(key));
+  badge.title = chosen[facet].has(key) ? 'Remove this filter' : 'Show only these brews';
+  badge.addEventListener('click', () => {
+    if (!chosen[facet].delete(key)) chosen[facet].add(key);
+    buildFilters();
+    render();
+    scrollTo(0, 0);
+    $(`[data-facet="${facet}"] summary`).focus({ preventScroll: true }); // the badge was redrawn; keep keyboard users in place
+  });
+}
 
 // Rebuild each menu's options (with counts) from the brews you've logged.
 function buildFilters() {
@@ -268,13 +290,18 @@ $('#clear-filters').addEventListener('click', () => {
 });
 
 // Menus behave like dropdowns: one open at a time, close on outside click or Escape.
-filterMenus.forEach((d) => d.addEventListener('toggle', () => {
-  if (d.open) filterMenus.forEach((other) => { if (other !== d) other.open = false; });
+const dropdowns = document.querySelectorAll('.dropdown');
+dropdowns.forEach((d) => d.addEventListener('toggle', () => {
+  if (!d.open) return;
+  dropdowns.forEach((other) => { if (other !== d) other.open = false; });
+  if (!d.matches('.filter')) return;
+  const menu = $('.menu', d); // slide it left if it would run off the screen
+  menu.style.left = `${Math.min(0, document.documentElement.clientWidth - 20 - d.getBoundingClientRect().left - menu.offsetWidth)}px`;
 }));
-document.addEventListener('click', (e) => filterMenus.forEach((d) => { if (d.open && !d.contains(e.target)) d.open = false; }));
+document.addEventListener('click', (e) => dropdowns.forEach((d) => { if (d.open && !d.contains(e.target)) d.open = false; }));
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  filterMenus.forEach((d) => { if (d.open) { d.open = false; $('summary', d).focus(); } });
+  dropdowns.forEach((d) => { if (d.open) { d.open = false; $('summary', d).focus(); } });
 });
 
 // Newest date first. Same-day brews: the one logged last comes first.
@@ -373,10 +400,10 @@ function ranking(groups, show, mark) {
   return list;
 }
 
-function showBrews({ facet, key, query = '' }) {
+function showBrews(facet, key) {
   Object.values(chosen).forEach((keys) => keys.clear());
-  if (facet) chosen[facet].add(key);
-  $('#search').value = query;
+  chosen[facet].add(key);
+  $('#search').value = '';
   buildFilters();
   render();
   location.hash = '#brews';
@@ -433,9 +460,9 @@ function renderStats() {
     panel('Taste profile', tasted.length ? `How ${plural(tasted.length, 'recommended brew')} tasted.`
       : 'Shows up once recommended brews have taste words.', ...(tasted.length ? [ranking(words)] : [])),
     ...[
-      ['Roasters', roasters, (g) => showBrews({ facet: 'roaster', key: g.key }), roasterMark],
-      ['Processes', processes, (g) => showBrews({ facet: 'process', key: g.key })],
-      ['Methods', methods, (g) => showBrews({ query: g.label })],
+      ['Roasters', roasters, (g) => showBrews('roaster', g.key), roasterMark],
+      ['Processes', processes, (g) => showBrews('process', g.key)],
+      ['Methods', methods, (g) => showBrews('method', g.key)],
     ].filter(([, groups]) => groups.length).map(([title, groups, show, mark]) => panel(title,
       `Brews per ${title === 'Processes' ? 'process' : title.slice(0, -1).toLowerCase()}${known(groups) < all.length ? `, for the ${known(groups)} of ${all.length} that have one` : ''}. Tap one to see them.`,
       ranking(groups, show, mark))),
@@ -816,6 +843,18 @@ function placeThumbs() {
 const tabResize = new ResizeObserver(() => placeThumbs());
 tabGroups.forEach((g) => tabResize.observe(g));
 document.addEventListener('change', placeThumbs); // radio tabs: grinder, Stock / Red Clix
+
+// ---------- Appearance menu (colours are in style.css; `look` and applyLook in theme.js) ----------
+for (const name of Object.keys(look)) {
+  document.querySelectorAll(`[name=${name}]`).forEach((r) => {
+    r.checked = r.value === look[name];
+    r.addEventListener('change', () => {
+      look[name] = r.value;
+      localStorage.setItem(`coffee-journal:${name}`, r.value);
+      applyLook();
+    });
+  });
+}
 
 // ---------- Navigation & chrome ----------
 function route() {

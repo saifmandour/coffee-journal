@@ -26,33 +26,73 @@
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --focus: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
-  color-scheme: light dark;
+  color-scheme: light;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #fafafa;
-    --card: #171717;
-    --primary: #e5e5e5;
-    --primary-foreground: #171717;
-    --secondary: #262626;
-    --muted: #262626;
-    --muted-foreground: #a1a1a1;
-    --accent: #262626;
-    --destructive: #ff6467;
-    --success: #34d399;
-    --border: rgb(255 255 255 / 0.1);
-    --input: rgb(255 255 255 / 0.15);
-    --input-bg: rgb(255 255 255 / 0.045);
-    --outline-bg: rgb(255 255 255 / 0.045);
-    --ring: #737373;
-    --thumb-bg: rgb(255 255 255 / 0.045);
-    --thumb-border: rgb(255 255 255 / 0.15);
-  }
+/* theme.js sets data-mode (light or dark, from the menu or the device) and data-theme on <html>.
+   :where() keeps these as weak as :root, so the high-contrast settings at the end still win. */
+:root:where([data-mode="dark"]) {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --card: #171717;
+  --primary: #e5e5e5;
+  --primary-foreground: #171717;
+  --secondary: #262626;
+  --muted: #262626;
+  --muted-foreground: #a1a1a1;
+  --accent: #262626;
+  --destructive: #ff6467;
+  --success: #34d399;
+  --border: rgb(255 255 255 / 0.1);
+  --input: rgb(255 255 255 / 0.15);
+  --input-bg: rgb(255 255 255 / 0.045);
+  --outline-bg: rgb(255 255 255 / 0.045);
+  --ring: #737373;
+  --thumb-bg: rgb(255 255 255 / 0.045);
+  --thumb-border: rgb(255 255 255 / 0.15);
+}
+
+/* Pink theme, after my drippers: the Hario Switch (hot pink on blush) in light, the Orea (dusty pink on near-black) in dark.
+   Destructive leans orange here, so Delete and errors don't look like just more pink. */
+:root:where([data-theme="pink"]) {
+  --background: #fff5f6;
+  --foreground: #2e0b16;
+  --primary: #dc1450;
+  --primary-foreground: #ffffff;
+  --secondary: #fde3e7;
+  --muted: #fde3e7;
+  --muted-foreground: #8c4557;
+  --accent: #fde3e7;
+  --destructive: #b93800;
+  --success: #047857;
+  --border: #f6cbd2;
+  --input: #f0b6c0;
+  --input-bg: #ffffff;
+  --ring: #fe2b60;
+}
+:root:where([data-theme="pink"][data-mode="dark"]) {
+  --background: #140b0d;
+  --foreground: #fdeef0;
+  --card: #211317;
+  --primary: #f2a7b1;
+  --primary-foreground: #3b0a18;
+  --secondary: #38212a;
+  --muted: #38212a;
+  --muted-foreground: #cf9ca6;
+  --accent: #38212a;
+  --destructive: #ff8a50;
+  --success: #34d399;
+  --border: rgb(242 167 177 / 0.18);
+  --input: rgb(242 167 177 / 0.26);
+  --input-bg: rgb(242 167 177 / 0.06);
+  --outline-bg: rgb(242 167 177 / 0.06);
+  --ring: #d9798a;
+  --thumb-bg: rgb(242 167 177 / 0.14);
+  --thumb-border: rgb(242 167 177 / 0.22);
 }
 
 * { box-sizing: border-box; }
@@ -75,10 +115,15 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 .brand { flex: 1; display: flex; align-items: center; gap: 0.5rem; font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; }
 .logo { width: 1.5rem; height: 1.5rem; border-radius: 0.375rem; }
+:root[data-theme="pink"] .logo { filter: hue-rotate(-48deg) saturate(2.2) brightness(1.15); } /* brown icon → pink, the white cup stays white */
+.look summary { color: #fe2b60; } /* always pink, so the pink theme is easy to find */
+.look .menu { left: auto; right: 0; width: 15rem; padding: 0.75rem; transform-origin: top right; }
+.look .field + .field { margin-top: 0.75rem; }
 @media (max-width: 34rem) { /* phone: three tabs need the room, so New brew is just the plus */
   .brand-name, .bar .btn-text { display: none; }
   .bar .btn { width: 2.25rem; padding: 0; }
 }
+@media (max-width: 22rem) { .brand { display: none; } .bar-inner { justify-content: space-between; gap: 0.25rem; } } /* smallest phones: buttons before logo */
 
 /* ---------- Tabs (Watermelon's animated Tabs): a highlight slides to the selected option ---------- */
 .segmented {
@@ -203,9 +248,9 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { -webkit-app
 
 /* ---------- Filters: dashed outline buttons that open a checklist (shadcn faceted filter) ---------- */
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: -0.5rem 0 1.25rem; }
-.filter { position: relative; }
-.filter summary { list-style: none; }
-.filter summary::-webkit-details-marker { display: none; }
+.dropdown { position: relative; }
+.dropdown summary { list-style: none; }
+.dropdown summary::-webkit-details-marker { display: none; }
 .btn.dashed { border-style: dashed; }
 .chosen:not(:empty) {
   display: inline-flex; align-items: center; gap: 0.5rem; max-width: 9rem;
@@ -221,7 +266,6 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { -webkit-app
   background: var(--background); box-shadow: var(--shadow-lg);
   transform-origin: top left; animation: menu-in 120ms ease-out;
 }
-.filter:last-of-type .menu { left: auto; right: 0; transform-origin: top right; }
 @keyframes menu-in { from { opacity: 0; transform: scale(0.95); } }
 .option {
   display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.5rem;
@@ -342,9 +386,18 @@ button.rank:active { background: var(--accent); }
   font-size: 0.75rem; font-weight: 500; line-height: 1rem; white-space: nowrap;
 }
 .badge.outline { border-color: var(--border); }
+/* On a card, badges are buttons that filter the list. ::after makes them a bit easier to tap. */
+button.badge { position: relative; background: none; color: inherit; font-family: inherit; cursor: pointer; transition: background-color 150ms ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button.badge::after { content: ""; position: absolute; inset: -4px -3px; }
+button.badge.outline[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+button.badge.verdict[aria-pressed="true"] { border-color: currentColor; }
+@media (hover: hover) {
+  button.badge.outline[aria-pressed="false"]:hover { background: var(--accent); }
+  button.badge.verdict:hover { border-color: currentColor; }
+}
 .verdict:empty { display: none; }
-.verdict.yes { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
-.verdict.no { color: var(--muted-foreground); border-color: var(--border); }
+.badge.verdict.yes { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
+.badge.verdict.no { color: var(--muted-foreground); border-color: var(--border); }
 
 /* ---------- Grinder converter ---------- */
 .converter { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; margin-bottom: 1rem; }

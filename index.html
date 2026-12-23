@@ -15,12 +15,12 @@
   <meta property="og:url" content="https://saifmandour.github.io/coffee-journal/">
   <meta property="og:image" content="https://saifmandour.github.io/coffee-journal/icon-512.png">
   <!-- Phone: browser bar colour, home-screen icon and app -->
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff"> <!-- kept in step by theme.js -->
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script> <!-- not deferred: sets the colours before the page draws -->
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -32,6 +32,26 @@
         <a href="#stats" data-view="stats">Stats</a>
         <a href="#grinder" data-view="grinder">Grinder</a>
       </nav>
+      <details class="dropdown look">
+        <summary class="btn ghost icon" aria-label="Appearance" title="Appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/></svg></summary>
+        <div class="menu">
+          <div class="field" role="radiogroup" aria-labelledby="mode-label">
+            <span id="mode-label">Appearance</span>
+            <div class="segmented">
+              <label><input type="radio" name="mode" value="light"><span>Light</span></label>
+              <label><input type="radio" name="mode" value="dark"><span>Dark</span></label>
+              <label><input type="radio" name="mode" value="auto"><span>Auto</span></label>
+            </div>
+          </div>
+          <div class="field" role="radiogroup" aria-labelledby="theme-label">
+            <span id="theme-label">Color</span>
+            <div class="segmented">
+              <label><input type="radio" name="theme" value="neutral"><span>Neutral</span></label>
+              <label><input type="radio" name="theme" value="pink"><span>Pink</span></label>
+            </div>
+          </div>
+        </div>
+      </details>
       <button class="btn primary" id="new-brew" aria-label="New brew" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="btn-text">New brew</span></button>
     </div>
   </header>
@@ -46,15 +66,23 @@
                autocomplete="off" spellcheck="false" enterkeyhint="search">
       </label>
       <div class="filters" id="filters" hidden>
-        <details class="filter" data-facet="roaster">
+        <details class="dropdown filter" data-facet="roaster">
           <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Roaster<span class="chosen"></span></summary>
           <div class="menu" role="group" aria-label="Filter by roaster"></div>
         </details>
-        <details class="filter" data-facet="process">
+        <details class="dropdown filter" data-facet="process">
           <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Process<span class="chosen"></span></summary>
           <div class="menu" role="group" aria-label="Filter by process"></div>
         </details>
-        <details class="filter" data-facet="recommend">
+        <details class="dropdown filter" data-facet="method">
+          <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Method<span class="chosen"></span></summary>
+          <div class="menu" role="group" aria-label="Filter by method"></div>
+        </details>
+        <details class="dropdown filter" data-facet="grinder">
+          <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Grinder<span class="chosen"></span></summary>
+          <div class="menu" role="group" aria-label="Filter by grinder"></div>
+        </details>
+        <details class="dropdown filter" data-facet="recommend">
           <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Overall<span class="chosen"></span></summary>
           <div class="menu" role="group" aria-label="Filter by overall"></div>
         </details>
@@ -256,7 +284,7 @@
         </div>
         <div class="head-side">
           <time class="date"></time>
-          <span class="badge verdict"></span>
+          <button type="button" class="badge verdict"></button>
         </div>
       </div>
       <div class="tags"></div>

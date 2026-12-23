@@ -128,5 +128,26 @@
     "time": "1:50",
     "recommend": "yes",
     "notes": "Bright, citrus, smooth"
+  },
+  {
+    "id": "dc104a2e-6c72-4990-a312-36170d96586d",
+    "coffee": "Banchiyayehu Geremew, Ethiopia",
+    "roaster": "Scenery",
+    "process": "Washed",
+    "date": "2026-12-23",
+    "method": "Orea O1 Switch",
+    "dose": 14,
+    "water": 210,
+    "waterType": "Friedrips",
+    "temp": 91,
+    "grinder": "k6",
+    "grind": 110,
+    "time": "1:20",
+    "recommend": "yes",
+    "notes": "",
+    "acidity": 3,
+    "sweetness": 3,
+    "body": null,
+    "bitterness": 3
   }
 ]

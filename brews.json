@@ -149,5 +149,23 @@
     "sweetness": 3,
     "body": null,
     "bitterness": 3
+  },
+  {
+    "id": "c173014e-c6eb-4494-8c7d-ffe9c08e6e32",
+    "coffee": "Ethiopia, Tatmara",
+    "roaster": "Tim Wendelboe",
+    "process": "Washed",
+    "date": "2026-12-24",
+    "method": "Orea O1 Switch",
+    "dose": 14,
+    "water": 210,
+    "waterType": "Friedrips",
+    "temp": 94,
+    "grinder": "k6",
+    "grind": 110,
+    "time": "2:45",
+    "recommend": "",
+    "notes": "",
+    "taste": []
   }
 ]

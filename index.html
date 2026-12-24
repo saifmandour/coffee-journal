@@ -33,7 +33,7 @@
         <a href="#grinder" data-view="grinder">Grinder</a>
       </nav>
       <details class="dropdown look">
-        <summary class="btn ghost icon" aria-label="Appearance" title="Appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/></svg></summary>
+        <summary class="btn ghost icon" aria-label="Appearance" title="Appearance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/></svg></summary>
         <div class="menu">
           <div class="field" role="radiogroup" aria-labelledby="mode-label">
             <span id="mode-label">Appearance</span>
@@ -52,7 +52,7 @@
           </div>
         </div>
       </details>
-      <button class="btn primary" id="new-brew" aria-label="New brew" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="btn-text">New brew</span></button>
+      <button class="btn primary" id="new-brew" aria-label="New brew" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="btn-text">New brew</span></button>
     </div>
   </header>
 
@@ -61,32 +61,32 @@
       <h1 class="display">Brews</h1>
       <p class="lede">Specialty Coffee Brews</p>
       <label class="search" id="search-wrap" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
         <input type="search" id="search" aria-label="Search brews" placeholder="Search coffee, roaster, notes…"
                autocomplete="off" spellcheck="false" enterkeyhint="search">
       </label>
       <div class="filters" id="filters" hidden>
         <details class="dropdown filter" data-facet="roaster">
-          <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Roaster<span class="chosen"></span></summary>
+          <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Roaster<span class="chosen"></span></summary>
           <div class="menu" role="group" aria-label="Filter by roaster"></div>
         </details>
         <details class="dropdown filter" data-facet="process">
-          <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Process<span class="chosen"></span></summary>
+          <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Process<span class="chosen"></span></summary>
           <div class="menu" role="group" aria-label="Filter by process"></div>
         </details>
         <details class="dropdown filter" data-facet="method">
-          <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Method<span class="chosen"></span></summary>
+          <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Method<span class="chosen"></span></summary>
           <div class="menu" role="group" aria-label="Filter by method"></div>
         </details>
         <details class="dropdown filter" data-facet="grinder">
-          <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Grinder<span class="chosen"></span></summary>
+          <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Grinder<span class="chosen"></span></summary>
           <div class="menu" role="group" aria-label="Filter by grinder"></div>
         </details>
         <details class="dropdown filter" data-facet="recommend">
-          <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Overall<span class="chosen"></span></summary>
+          <summary class="btn outline sm dashed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Overall<span class="chosen"></span></summary>
           <div class="menu" role="group" aria-label="Filter by overall"></div>
         </details>
-        <button type="button" class="btn ghost sm" id="clear-filters" hidden>Reset<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <button type="button" class="btn ghost sm" id="clear-filters" hidden>Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         <span class="result-count" id="result-count"></span>
       </div>
       <ol class="brews" id="brews"></ol>
@@ -97,6 +97,13 @@
       <h1 class="display">Stats</h1>
       <p class="lede" id="stats-lede"></p>
       <div class="panels" id="stats"></div> <!-- filled in app.js from your brews -->
+    </section>
+
+    <section id="view-roaster" hidden> <!-- filled in app.js: one roaster's page, opened from a card or from Stats -->
+      <button type="button" class="btn ghost sm back" id="roaster-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span id="roaster-from">Brews</span></button>
+      <h1 class="display" id="roaster-name"></h1>
+      <p class="lede" id="roaster-lede"></p>
+      <div class="panels" id="roaster-stats"></div>
     </section>
 
     <section id="view-grinder" hidden>
@@ -144,31 +151,34 @@
     <form id="brew-form">
       <header class="sheet-head">
         <h2 id="sheet-title">New brew</h2>
-        <button type="button" class="btn ghost icon sm close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <button type="button" class="btn ghost icon sm close" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </header>
 
       <div class="sheet-body">
         <input type="hidden" name="id">
-        <label class="field wide">Coffee
-          <input name="coffee" required placeholder="Ethiopia Guji, washed" autocomplete="off">
-        </label>
+        <div class="field wide"><label for="f-coffee">Coffee</label>
+          <div class="combo"><input id="f-coffee" name="coffee" required placeholder="Ethiopia Guji, washed" autocomplete="off"></div>
+        </div>
         <div class="field wide"><label for="roaster">Roaster</label>
           <div class="roaster-field">
-            <button type="button" class="logo-pick" id="logo-pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg></button>
-            <input id="roaster" name="roaster" list="roasters" placeholder="Pick or type" autocomplete="off">
+            <button type="button" class="logo-pick" id="logo-pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg></button>
+            <div class="combo"><input id="roaster" name="roaster" placeholder="Pick or type a new one" autocomplete="off"></div>
           </div>
           <input type="file" id="logo-file" accept="image/*" hidden>
-          <span class="hint" id="logo-hint" aria-live="polite"></span>
+          <div class="logo-row" id="logo-row" hidden>
+            <button type="button" class="btn outline sm" id="logo-add">Add picture</button>
+            <span class="hint" id="logo-hint" aria-live="polite"></span>
+          </div>
         </div>
-        <label class="field wide">Process
-          <input name="process" list="processes" placeholder="Type to search: washed, natural, anaerobic…" autocomplete="off">
-        </label>
+        <div class="field wide"><label for="f-process">Process</label>
+          <div class="combo"><input id="f-process" name="process" placeholder="Pick or type: washed, natural…" autocomplete="off"></div>
+        </div>
         <label class="field">Date
           <input name="date" type="date" required>
         </label>
-        <label class="field">Method
-          <input name="method" list="methods" placeholder="V60" autocomplete="off">
-        </label>
+        <div class="field"><label for="f-method">Method</label>
+          <div class="combo"><input id="f-method" name="method" placeholder="V60" autocomplete="off"></div>
+        </div>
         <label class="field">Dose (g)
           <input name="dose" type="number" min="0" step="0.1" inputmode="decimal" placeholder="15">
         </label>
@@ -176,9 +186,9 @@
           <input name="water" type="number" min="0" step="1" inputmode="decimal" placeholder="250">
           <span class="hint" id="ratio-hint"></span>
         </label>
-        <label class="field">Water type
-          <input name="waterType" placeholder="Third Wave Water" autocomplete="off">
-        </label>
+        <div class="field"><label for="f-waterType">Water type</label>
+          <div class="combo"><input id="f-waterType" name="waterType" placeholder="Filtered" autocomplete="off"></div>
+        </div>
         <label class="field">Temperature (°C)
           <input name="temp" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="94">
         </label>
@@ -232,7 +242,7 @@
       <header class="sheet-head">
         <h2 id="signin-title">Owner sign-in</h2>
         <p>Paste your GitHub key for this journal.</p>
-        <button type="button" class="btn ghost icon sm close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <button type="button" class="btn ghost icon sm close" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </header>
       <div class="sheet-body">
         <label class="field wide">GitHub key
@@ -254,7 +264,7 @@
       <header class="sheet-head">
         <h2 id="roaster-list-title">Roasters</h2>
         <p>Add roasters and their logos. Square pictures work best.</p>
-        <button type="button" class="btn ghost icon sm close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <button type="button" class="btn ghost icon sm close" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </header>
       <div class="roaster-scroll">
         <form class="roaster-add" id="roaster-add">
@@ -268,13 +278,8 @@
     </div>
   </dialog>
 
-  <datalist id="methods">
-    <option>V60</option><option>Kalita Wave</option><option>Chemex</option><option>Origami</option>
-    <option>AeroPress</option><option>French Press</option><option>Espresso</option><option>Moka pot</option>
-  </datalist>
-  <datalist id="roasters"></datalist> <!-- filled from roasters you've logged before -->
-  <datalist id="processes"></datalist> <!-- filled in app.js: common processes plus any you've typed before -->
-
+  <template id="chevron"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></template>
+  <template id="plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></template>
   <template id="brew-card">
     <li class="card brew">
       <div class="brew-head">
@@ -297,7 +302,7 @@
       <p class="notes"></p>
       <div class="brew-foot">
         <details class="more">
-          <summary>Details <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <summary>Details <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
           <dl class="extra"></dl>
         </details>
         <button class="btn outline sm edit" hidden>Edit</button>

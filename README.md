@@ -15,7 +15,8 @@ npm start   # then open http://localhost:8080
 ```
 
 On your own computer you get a **New brew** button. Entries are saved to `brews.json`, and roaster logos to `roasters.json`.
-Add roasters and logos under **Stats → Roasters → Edit roasters**, or by tapping a roaster's logo on a card.
+Add roasters and logos under **Stats → Roasters → Edit roasters**.
+Tap a roaster on a card or in Stats to open its page: what you tried, what worked and what didn't.
 Tap a tag on a card (V60 Switch, Natural, Recommended…) to filter by it, and again to undo.
 No dependencies are needed, only Node.
 

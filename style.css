@@ -99,6 +99,7 @@
 body { margin: 0; background: var(--background); color: var(--foreground); }
 body:has(dialog[open]) { overflow: hidden; }
 [hidden] { display: none !important; }
+svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* Lucide icons */
 :focus-visible { outline: none; box-shadow: var(--focus); }
 
 /* ---------- Header: sticky, translucent, hairline border ---------- */
@@ -238,6 +239,21 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { -webkit-app
 .logo-pick:has(img) { border-style: solid; }
 .logo-pick .roaster-mark { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
 
+.logo-row { display: flex; align-items: center; gap: 0.75rem; }
+
+/* Text field with a dropdown of suggestions (shadcn Combobox). app.js fills the list. */
+.combo { position: relative; flex: 1; min-width: 0; }
+.combo > input { padding-right: 2.25rem; text-overflow: ellipsis; }
+.combo > svg {
+  position: absolute; right: 0.75rem; top: 50%; width: 1rem; height: 1rem;
+  transform: translateY(-50%); color: var(--muted-foreground); pointer-events: none;
+}
+.combo .menu { min-width: 100%; max-width: min(24rem, calc(100vw - 3rem)); margin: 0; list-style: none; font-weight: 400; overscroll-behavior: contain; animation: none; }
+#method-options { left: auto; right: 0; transform-origin: top right; } /* right-hand column: long names grow to the left */
+.combo .option { min-height: 2.25rem; }
+.combo .option[aria-selected="true"] { background: var(--accent); }
+.combo .option > svg { width: 1rem; height: 1rem; flex-shrink: 0; }
+
 /* Search: input with a Lucide search icon */
 .search { position: relative; display: block; margin: 0 0 1rem; }
 .search svg {
@@ -288,11 +304,12 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { -webkit-app
 .coffee { font-size: 1.125rem; line-height: 1.3; font-weight: 600; letter-spacing: -0.015em; margin: 0; }
 .roaster { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0; font-size: 0.9375rem; line-height: 1.3; font-weight: 500; }
 .roaster-mark { /* the roaster's initials, like a small logo */
-  display: grid; place-items: center; flex-shrink: 0; width: 1.75rem; height: 1.75rem; border-radius: calc(var(--radius) - 2px);
+  display: grid; place-items: center; flex-shrink: 0; overflow: hidden; width: 1.75rem; height: 1.75rem; border-radius: calc(var(--radius) - 2px);
   background: var(--primary); color: var(--primary-foreground); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.02em;
 }
 .roaster:empty { display: none; }
-.roaster-mark { overflow: hidden; }
+.roaster a { display: inline-flex; align-items: center; gap: 0.5rem; color: inherit; text-decoration: none; text-underline-offset: 4px; border-radius: calc(var(--radius) - 2px); -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .roaster a:hover { text-decoration: underline; } }
 .roaster-mark img { width: 100%; height: 100%; object-fit: cover; }
 .roaster-mark:has(img) { background: none; box-shadow: 0 0 0 1px var(--border); }
 .rank-name .roaster-mark { display: inline-grid; margin-right: 0.5rem; vertical-align: middle; }
@@ -362,7 +379,7 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { -webkit-app
 .panel { position: relative; }
 .panel-action { position: absolute; top: 1.25rem; right: 1.5rem; }
 .panel-sub { margin: 0.25rem 0 0; color: var(--muted-foreground); font-size: 0.875rem; }
-.recipe h3 { margin: 1.25rem 0 0; font-size: 0.875rem; font-weight: 500; }
+.panel h3 { margin: 1.25rem 0 0; font-size: 0.875rem; font-weight: 500; }
 .recipe .stats { margin-top: 0.5rem; }
 .ranking { list-style: none; margin: 0.75rem -0.5rem -0.5rem; padding: 0; }
 .rank {
@@ -378,6 +395,11 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { -webkit-app
 button.rank { cursor: pointer; }
 button.rank:active { background: var(--accent); }
 @media (hover: hover) { button.rank:hover { background: var(--accent); } }
+
+/* Roaster page */
+.back { margin: -0.75rem 0 0.75rem -0.75rem; color: var(--muted-foreground); }
+#roaster-name { display: flex; align-items: center; gap: 0.75rem; }
+#roaster-name .roaster-mark { width: 3rem; height: 3rem; font-size: 1rem; letter-spacing: 0; }
 
 /* ---------- Badge ---------- */
 .badge {

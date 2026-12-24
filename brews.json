@@ -1,20 +1,5 @@
 [
   {
-    "id": "example",
-    "coffee": "Indonesia",
-    "roaster": "Günter Coffee Roasters",
-    "date": "2026-11-22",
-    "method": "V60 Switch",
-    "dose": 14,
-    "water": 200,
-    "waterType": "Bottled Water",
-    "temp": 94,
-    "grinder": "k6",
-    "grind": 105,
-    "time": "2:45",
-    "notes": "sweet, bright, fruity \n\nEmi Fukahori method"
-  },
-  {
     "id": "38ae8206-10e4-46a2-8132-1d4d2e77be91",
     "coffee": "Kenya, Kiangoi",
     "roaster": "La Cabra",
@@ -172,5 +157,23 @@
       "Smooth",
       "Watery"
     ]
+  },
+  {
+    "id": "example",
+    "coffee": "Indonesia, Ribang Gayo",
+    "roaster": "Günter Coffee Roasters",
+    "date": "2026-11-22",
+    "method": "V60 Switch",
+    "dose": 14,
+    "water": 200,
+    "waterType": "Bottled Water",
+    "temp": 94,
+    "grinder": "k6",
+    "grind": 105,
+    "time": "2:45",
+    "notes": "sweet, bright, fruity \n\nEmi Fukahori method",
+    "process": "",
+    "recommend": "",
+    "taste": []
   }
 ]

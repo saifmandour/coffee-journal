@@ -109,9 +109,9 @@ function card(b) {
   const li = $('#brew-card').content.firstElementChild.cloneNode(true);
   $('.coffee', li).textContent = b.coffee;
   if (b.roaster) {
-    const mark = roasterMark(b.roaster);
-    $('.roaster', li).append(mark, b.roaster);
-    if (canEdit()) mark.addEventListener('click', openRoasters); // shortcut; the button is on the Stats page
+    const link = Object.assign(el('a'), { href: roasterPage(logoKey(b.roaster)) });
+    link.append(roasterMark(b.roaster), b.roaster);
+    $('.roaster', li).append(link);
   }
   const date = $('.date', li);
   date.dateTime = b.date;
@@ -140,7 +140,7 @@ function card(b) {
   };
   stat('temp', b.temp, '°C');
   stat('grind', b.grind);
-  stat('dose', [b.dose, b.water].filter((g) => g != null).join(' → '), 'g');
+  stat('dose', [b.dose, b.water].filter((g) => g != null).join(' / '), 'g');
   stat('time', b.time);
   $('.notes', li).textContent = b.notes || '';
 
@@ -175,6 +175,8 @@ const PROCESSES = [
   // Other
   'Monsooned', 'Decaf: Swiss Water', 'Decaf: Sugarcane (EA)', 'Decaf: CO₂', 'Decaf: Mountain Water',
 ];
+
+const METHODS = ['V60', 'Kalita Wave', 'Chemex', 'Origami', 'AeroPress', 'French Press', 'Espresso', 'Moka pot'];
 
 // Taste in plain words. Stored as a list, e.g. ["Sweet", "Watery"].
 const GOOD_TASTES = ['Sweet', 'Fruity', 'Bright', 'Floral', 'Chocolatey', 'Nutty', 'Smooth'];
@@ -246,31 +248,23 @@ function filterOnClick(badge, facet, b) {
 // Rebuild each menu's options (with counts) from the brews you've logged.
 function buildFilters() {
   for (const menu of filterMenus) {
-    const facet = menu.dataset.facet;
-    const options = new Map(); // folded key → { label, count }
-    if (facet === 'recommend') Object.values(VERDICTS).forEach((v) => options.set(fold(v), { label: v, count: 0 }));
-    for (const b of newestFirst()) {
-      const value = FACETS[facet](b);
-      if (!value) continue;
-      const option = options.get(fold(value)) ?? options.set(fold(value), { label: value, count: 0 }).get(fold(value));
-      option.count++;
-    }
-    for (const key of chosen[facet]) if (!options.has(key)) chosen[facet].delete(key); // value no longer logged
-    const list = [...options].sort(([, a], [, b]) => facet === 'recommend' ? 0 : a.label.localeCompare(b.label));
-    const rows = list.map(([key, { label, count }]) => {
-      const row = document.createElement('label');
-      row.className = 'option';
-      const box = Object.assign(document.createElement('input'), { type: 'checkbox', value: key, checked: chosen[facet].has(key) });
+    const { facet } = menu.dataset;
+    const used = groupBy(newestFirst(), FACETS[facet]);
+    const options = facet === 'recommend' // always both verdicts, in this order
+      ? Object.values(VERDICTS).map((label) => used.find((o) => o.label === label) || { key: fold(label), label, brews: [] })
+      : used.sort((a, b) => a.label.localeCompare(b.label));
+    for (const key of chosen[facet]) if (!options.some((o) => o.key === key)) chosen[facet].delete(key); // value no longer logged
+    const rows = options.map(({ key, label, brews }) => {
+      const row = el('label', 'option');
+      const box = Object.assign(el('input'), { type: 'checkbox', value: key, checked: chosen[facet].has(key) });
       box.addEventListener('change', () => {
         if (box.checked) chosen[facet].add(key); else chosen[facet].delete(key);
         render();
       });
-      row.append(box, Object.assign(document.createElement('span'), { textContent: label }),
-        Object.assign(document.createElement('span'), { className: 'count', textContent: count }));
+      row.append(box, el('span', '', label), el('span', 'count', brews.length));
       return row;
     });
-    const empty = Object.assign(document.createElement('p'), { className: 'menu-empty', textContent: 'None logged yet.' });
-    $('.menu', menu).replaceChildren(...(rows.length ? rows : [empty]));
+    $('.menu', menu).replaceChildren(...(rows.length ? rows : [el('p', 'menu-empty', 'None logged yet.')]));
   }
 }
 
@@ -321,13 +315,8 @@ function render() {
   $('#empty').textContent = brews.length
     ? 'No brews match your search and filters.'
     : canEdit() ? 'No brews yet. Tap New brew to log your first one.' : 'No brews logged yet.';
-  // Roasters you've used or added show up as suggestions in the Roaster field.
-  $('#roasters').replaceChildren(...allRoasters().map((r) => r.label).sort((a, b) => a.localeCompare(b)).map((r) => new Option(r)));
-  // Processes: the common list, then any of your own that aren't in it (ignoring case and accents).
-  const known = new Set(PROCESSES.map(fold));
-  const own = [...new Set(brews.map((b) => b.process).filter((p) => p && !known.has(fold(p))))].sort((a, b) => a.localeCompare(b));
-  $('#processes').replaceChildren(...[...PROCESSES, ...own].map((p) => new Option(p)));
   renderStats();
+  renderRoaster();
 }
 
 // ---------- Stats ----------
@@ -390,7 +379,7 @@ function ranking(groups, show, mark) {
     row.append(name, bar(g.brews.length / groups[0].brews.length), el('span', 'rank-count', g.brews.length));
     if (show) {
       row.type = 'button';
-      row.setAttribute('aria-label', `${g.label}: ${plural(g.brews.length, 'brew')}, ${liked} recommended. Show them`);
+      row.setAttribute('aria-label', `${g.label}: ${plural(g.brews.length, 'brew')}, ${liked} recommended`);
       row.addEventListener('click', () => show(g));
     }
     const li = el('li');
@@ -400,72 +389,134 @@ function ranking(groups, show, mark) {
   return list;
 }
 
-function showBrews(facet, key) {
+// Go to the brew list, filtered: showBrews({ method: 'v60 switch' })
+function showBrews(filters, query = '') {
   Object.values(chosen).forEach((keys) => keys.clear());
-  chosen[facet].add(key);
-  $('#search').value = '';
+  for (const [facet, key] of Object.entries(filters)) chosen[facet].add(key);
+  $('#search').value = query;
   buildFilters();
   render();
+  cameFrom = null; // a new list, so start at its top
   location.hash = '#brews';
   scrollTo(0, 0);
 }
+
+// Brews, coffees, grams and likes for a list of brews
+function totals(list) {
+  const rated = list.filter((b) => VERDICTS[b.recommend]);
+  const grams = list.reduce((sum, b) => sum + (b.dose || 0), 0);
+  const box = el('section', 'card panel');
+  box.append(el('h2', '', 'So far'), numbers([
+    ['Brews', list.length],
+    ['Coffees', groupBy(list, (b) => b.coffee).length],
+    ['Used', grams >= 1000 ? fmt(grams / 1000) : fmt(grams), grams >= 1000 ? 'kg' : 'g'],
+    ['Liked', rated.length ? rated.filter(isLiked).length : null, `of ${rated.length}`],
+  ]));
+  return box;
+}
+
+// Typical (median) settings of some brews, under a small heading
+function recipe(title, detail, list) {
+  const mid = (value) => median(list.map(value));
+  const temp = mid((b) => b.temp);
+  const clicks = mid((b) => (b.grind == null ? null : b.grinder === 'c40' ? toK6(b.grind) : b.grind));
+  const ratio = mid((b) => (b.dose && b.water ? b.water / b.dose : null));
+  const time = mid((b) => toSeconds(b.time));
+  const box = el('div', 'recipe');
+  const head = el('h3', '', title);
+  head.append(el('span', 'rank-liked', detail));
+  box.append(head, numbers([
+    ['Temp', temp && fmt(temp), '°C'],
+    ['K6 clicks', clicks && Math.round(clicks)],
+    ['Ratio', ratio && `1:${fmt(ratio)}`],
+    ['Time', time && toTime(time)],
+  ]));
+  return box;
+}
+// Per method: a V60 and an espresso have nothing to average.
+const recipesByMethod = (list) => groupBy(list, (b) => b.method).map((g) => recipe(g.label, `from ${plural(g.brews.length, 'brew')}`, g.brews));
+
+const isLiked = (b) => b.recommend === 'yes';
+const hasGoodTaste = (b) => tasteOf(b).some((word) => !isOff(word));
+const goodTastes = (list) => GOOD_TASTES.map((word) => ({ label: word, brews: list.filter((b) => tasteOf(b).includes(word)) }))
+  .filter((g) => g.brews.length).sort((a, b) => b.brews.length - a.brews.length);
 
 function renderStats() {
   $('#stats-lede').textContent = brews.length ? `What ${plural(brews.length, 'brew')} so far ${brews.length === 1 ? 'has' : 'have'} shown.` : 'Stats show up here once there are brews.';
   if (!brews.length) return $('#stats').replaceChildren();
   const all = newestFirst();
-  const liked = all.filter((b) => b.recommend === 'yes');
-  const rated = all.filter((b) => VERDICTS[b.recommend]);
+  const liked = all.filter(isLiked);
   const roasters = groupBy(all, (b) => b.roaster);
   const processes = groupBy(all, (b) => b.process);
   const methods = groupBy(all, (b) => b.method);
-  const grams = all.reduce((sum, b) => sum + (b.dose || 0), 0);
-
-  const totals = el('section', 'card panel');
-  totals.append(el('h2', '', 'So far'), numbers([
-    ['Brews', all.length],
-    ['Coffees', groupBy(all, (b) => b.coffee).length],
-    ['Used', grams >= 1000 ? fmt(grams / 1000) : fmt(grams), grams >= 1000 ? 'kg' : 'g'],
-    ['Liked', rated.length ? liked.length : null, `of ${rated.length}`],
-  ]));
-
-  // Typical (median) settings of recommended brews. Per method: a V60 and an espresso have nothing to average.
-  const recipes = groupBy(liked, (b) => b.method).map((g) => {
-    const recipe = el('div', 'recipe');
-    const head = el('h3', '', g.label);
-    head.append(el('span', 'rank-liked', `from ${plural(g.brews.length, 'brew')}`));
-    const mid = (value) => median(g.brews.map(value));
-    const temp = mid((b) => b.temp);
-    const clicks = mid((b) => (b.grind == null ? null : b.grinder === 'c40' ? toK6(b.grind) : b.grind));
-    const ratio = mid((b) => (b.dose && b.water ? b.water / b.dose : null));
-    const time = mid((b) => toSeconds(b.time));
-    recipe.append(head, numbers([
-      ['Temp', temp && fmt(temp), '°C'],
-      ['K6 clicks', clicks && Math.round(clicks)],
-      ['Ratio', ratio && `1:${fmt(ratio)}`],
-      ['Time', time && toTime(time)],
-    ]));
-    return recipe;
-  });
-
-  const tasted = liked.filter((b) => tasteOf(b).some((word) => !isOff(word)));
-  const words = GOOD_TASTES.map((word) => ({ label: word, brews: tasted.filter((b) => tasteOf(b).includes(word)) }))
-    .filter((g) => g.brews.length).sort((a, b) => b.brews.length - a.brews.length);
+  const recipes = recipesByMethod(liked);
+  const tasted = liked.filter(hasGoodTaste);
 
   const known = (groups) => groups.reduce((sum, g) => sum + g.brews.length, 0);
   $('#stats').replaceChildren(
-    totals,
+    totals(all),
     panel('Recipes that worked', recipes.length ? 'Typical settings of the recommended brews, by method.'
       : 'Settings of recommended brews show up here.', ...recipes),
     panel('Taste profile', tasted.length ? `How ${plural(tasted.length, 'recommended brew')} tasted.`
-      : 'Shows up once recommended brews have taste words.', ...(tasted.length ? [ranking(words)] : [])),
+      : 'Shows up once recommended brews have taste words.', ...(tasted.length ? [ranking(goodTastes(tasted))] : [])),
     ...[
-      ['Roasters', roasters, (g) => showBrews('roaster', g.key), roasterMark],
-      ['Processes', processes, (g) => showBrews('process', g.key)],
-      ['Methods', methods, (g) => showBrews('method', g.key)],
+      ['Roasters', roasters, (g) => { location.hash = roasterPage(g.key); }, roasterMark],
+      ['Processes', processes, (g) => showBrews({ process: g.key })],
+      ['Methods', methods, (g) => showBrews({ method: g.key })],
     ].filter(([, groups]) => groups.length).map(([title, groups, show, mark]) => panel(title,
-      `Brews per ${title === 'Processes' ? 'process' : title.slice(0, -1).toLowerCase()}${known(groups) < all.length ? `, for the ${known(groups)} of ${all.length} that have one` : ''}. Tap one to see them.`,
+      `Brews per ${title === 'Processes' ? 'process' : title.slice(0, -1).toLowerCase()}${known(groups) < all.length ? `, for the ${known(groups)} of ${all.length} that have one` : ''}. Tap one to see ${title === 'Roasters' ? 'how it went' : 'them'}.`,
       ranking(groups, show, mark))),
+  );
+}
+
+// ---------- Roaster page: what I tried from one roaster, what worked and what didn't ----------
+const roasterPage = (key) => `#roaster/${encodeURIComponent(key.replace(/\s+/g, '-'))}`; // "la cabra" → #roaster/la-cabra
+
+function renderRoaster() {
+  if (!location.hash.startsWith('#roaster/')) return;
+  const roaster = allRoasters().find((r) => roasterPage(r.key) === location.hash);
+  const list = roaster?.brews || []; // newest first
+  $('#roaster-name').replaceChildren(...(roaster ? [roasterMark(roaster.label), roaster.label] : ['Roaster']));
+  $('#roaster-stats').replaceChildren();
+  if (!list.length) {
+    $('#roaster-lede').textContent = brews.length ? 'No brews from this roaster yet.' : '';
+    return;
+  }
+  const [last, first] = [formatDate(list[0].date), formatDate(list.at(-1).date)];
+  $('#roaster-lede').textContent = `${plural(list.length, 'brew')}, ${first === last ? last : `${first} to ${last}`}`;
+
+  const summary = totals(list);
+  const all = Object.assign(el('button', 'btn outline sm panel-action', 'Show brews'), { type: 'button' });
+  all.addEventListener('click', () => showBrews({ roaster: roaster.key }));
+  summary.append(all);
+
+  // Worked: recommended. Didn't: "Not for me", or an off taste in a brew that wasn't recommended anyway.
+  const liked = list.filter(isLiked);
+  const missed = list.filter((b) => b.recommend === 'no' || (!isLiked(b) && tasteOf(b).some(isOff)));
+  const misses = missed.map((b) => {
+    const box = recipe(b.coffee, [b.method, formatDate(b.date)].filter(Boolean).join(', '), [b]);
+    const off = tasteOf(b).filter(isOff);
+    if (off.length) box.append(el('p', 'panel-sub', `Tasted ${off.join(' and ').toLowerCase()}. Next time: ${nextTime(off)}.`));
+    if (b.notes) box.append(el('p', 'notes', b.notes));
+    return box;
+  });
+  const tasted = list.filter(hasGoodTaste);
+
+  const tried = [
+    ['Coffees', (b) => b.coffee, (g) => showBrews({ roaster: roaster.key }, g.label)],
+    ['Processes', FACETS.process, (g) => showBrews({ roaster: roaster.key, process: g.key })],
+    ['Methods', FACETS.method, (g) => showBrews({ roaster: roaster.key, method: g.key })],
+  ].flatMap(([title, value, show]) => {
+    const groups = groupBy(list, value);
+    return groups.length ? [el('h3', '', title), ranking(groups, show)] : [];
+  });
+
+  $('#roaster-stats').replaceChildren(
+    summary,
+    panel('What worked', liked.length ? 'Typical settings of the recommended brews, by method.' : 'Nothing recommended yet.', ...recipesByMethod(liked)),
+    panel("What didn't", missed.length ? 'Brews that were not for me or tasted off.' : 'No misses so far.', ...misses),
+    ...(tasted.length ? [panel('Taste', `How ${plural(tasted.length, 'brew')} tasted.`, ranking(goodTastes(tasted)))] : []),
+    panel('What I tried', 'Tap one to see those brews.', ...tried),
   );
 }
 
@@ -616,6 +667,92 @@ function showTip() {
   $('#taste-tip').textContent = tip && `Next time: ${tip}.`;
 }
 
+// ---------- Suggestions: a dropdown under the fields that repeat from brew to brew ----------
+// It opens when you tap the field and narrows as you type. Typing something new is always fine.
+// What you've used before comes first, most used on top, then the common ones.
+function suggestions(field) {
+  const used = field === 'roaster' ? allRoasters() : groupBy(newestFirst(), (b) => b[field]);
+  const known = new Set(used.map((g) => g.key));
+  const common = { process: PROCESSES, method: METHODS }[field] || [];
+  return [...used, ...common.filter((label) => !known.has(fold(label))).map((label) => ({ key: fold(label), label, brews: [] }))];
+}
+function suggest(input) {
+  const field = input.name;
+  const list = Object.assign(el('ul', 'menu'), { id: `${field}-options`, hidden: true });
+  list.setAttribute('role', 'listbox');
+  list.setAttribute('aria-label', 'Suggestions');
+  input.after($('#chevron').content.cloneNode(true), list);
+  for (const [name, value] of Object.entries({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': false, 'aria-controls': list.id })) input.setAttribute(name, value);
+
+  let active = -1; // the highlighted row
+  function highlight(i) {
+    active = i;
+    [...list.children].forEach((row, n) => row.setAttribute('aria-selected', n === i));
+    if (i < 0) return input.removeAttribute('aria-activedescendant');
+    input.setAttribute('aria-activedescendant', list.children[i].id);
+    list.children[i].scrollIntoView({ block: 'nearest' });
+  }
+  function close() {
+    list.hidden = true;
+    input.setAttribute('aria-expanded', false);
+    highlight(-1);
+  }
+  function choose(value) {
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true })); // updates the logo and hints
+    close();
+  }
+  function open(typed = '') {
+    const query = fold(typed.trim());
+    const rank = ({ key }) => (key === query ? 2 : key.startsWith(query) ? 1 : 0); // best match on top
+    const found = suggestions(field).filter(({ key }) => key.includes(query)).sort((a, b) => rank(b) - rank(a));
+    const rows = found.map(({ label, brews }) => {
+      const row = el('li', 'option');
+      if (field === 'roaster') row.append(roasterMark(label));
+      row.append(el('span', '', label));
+      if (brews.length) row.append(el('span', 'count', brews.length));
+      row.addEventListener('click', () => choose(label));
+      return row;
+    });
+    if (field === 'roaster' && query && !found.some(({ key }) => key === query)) { // not in the list yet
+      const row = el('li', 'option');
+      row.append($('#plus').content.cloneNode(true), el('span', '', `Add “${typed.trim()}”`));
+      row.addEventListener('click', () => { choose(typed.trim()); $('#logo-add').focus(); });
+      rows.push(row);
+    }
+    if (!rows.length) return close();
+    rows.forEach((row, i) => { row.id = `${list.id}-${i}`; row.setAttribute('role', 'option'); });
+    list.replaceChildren(...rows);
+    list.hidden = false;
+    input.setAttribute('aria-expanded', true);
+    list.scrollIntoView({ block: 'nearest' });
+    list.scrollTop = 0;
+    highlight(query ? 0 : -1); // while typing, Enter takes the best match
+  }
+
+  input.addEventListener('focus', () => open());
+  input.addEventListener('click', () => { if (list.hidden) open(); });
+  input.addEventListener('input', () => open(input.value));
+  input.addEventListener('blur', close);
+  list.addEventListener('mousedown', (e) => e.preventDefault()); // keep the field focused while tapping or scrolling the list
+  input.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (step) {
+      e.preventDefault();
+      if (list.hidden) return open();
+      const count = list.children.length;
+      highlight(active < 0 && step < 0 ? count - 1 : (active + step + count) % count);
+    } else if (!list.hidden && (e.key === 'Enter' || e.key === 'Escape')) {
+      e.preventDefault(); // Enter picks instead of saving the brew, Escape closes the list and not the form
+      e.stopPropagation();
+      if (e.key === 'Enter' && active >= 0) list.children[active].click();
+      else close();
+    }
+  });
+}
+document.querySelectorAll('.combo > input').forEach(suggest);
+
 // Roaster logo: tap the square to pick a picture, or paste one into the form. It's saved together with the brew.
 let newLogo = null;
 const logoPick = $('#logo-pick');
@@ -627,7 +764,11 @@ function showLogo() {
   logoPick.replaceChildren(name && picture ? roasterMark(name, picture) : logoIcon);
   logoPick.disabled = !name;
   logoPick.setAttribute('aria-label', `${picture ? 'Change' : 'Add'} logo${name ? ` for ${name}` : ''}`);
-  $('#logo-hint').textContent = name && !picture ? 'Tap the square to add a logo' : '';
+  // No saved logo: offer to add a picture, right where a new roaster was typed
+  $('#logo-row').hidden = !name || !!logoOf(name);
+  $('#logo-add').textContent = newLogo ? 'Change picture' : 'Add picture';
+  $('#logo-hint').textContent = newLogo ? 'Saved together with this brew.'
+    : allRoasters().some((r) => r.key === logoKey(name)) ? 'No logo yet. You can skip this.' : 'New roaster. You can skip this.';
 }
 async function useLogo(file) {
   if (!file || !roasterField.value.trim()) return;
@@ -640,7 +781,7 @@ roasterField.addEventListener('input', () => {
   if (logoOf(roasterField.value)) newLogo = null; // switched to a roaster that has its own logo
   showLogo();
 });
-logoPick.addEventListener('click', () => $('#logo-file').click());
+for (const button of [logoPick, $('#logo-add')]) button.addEventListener('click', () => $('#logo-file').click());
 $('#logo-file').addEventListener('change', (e) => { useLogo(e.target.files[0]); e.target.value = ''; });
 form.addEventListener('paste', (e) => {
   const file = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'));
@@ -743,9 +884,8 @@ $('#delete').addEventListener('click', async () => {
   if (saved) sheet.close();
 });
 
-// New brews start from your latest recipe, since an experiment usually changes one thing.
 $('#new-brew').addEventListener('click', () => {
-  openSheet({ ...newestFirst()[0], id: '', date: today(), notes: '', recommend: '', taste: [] }); // taste and verdict belong to one cup
+  openSheet({ date: today() }); // everything else starts empty
 });
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => {
@@ -857,20 +997,33 @@ for (const name of Object.keys(look)) {
 }
 
 // ---------- Navigation & chrome ----------
+let view = null; // the page showing now
+let cameFrom = null; // where a roaster page was opened from: { view, scroll }
 function route() {
   if (location.hash === '#signin') { // the private sign-in address
     history.replaceState(null, '', location.pathname + location.search); // don't reopen on refresh
     if (!LOCAL && !githubKey) openSignin();
   }
-  const view = { '#grinder': 'grinder', '#stats': 'stats' }[location.hash] || 'brews';
-  for (const name of ['brews', 'stats', 'grinder']) $(`#view-${name}`).hidden = view !== name;
+  const last = view;
+  view = { '#grinder': 'grinder', '#stats': 'stats' }[location.hash] || (location.hash.startsWith('#roaster/') ? 'roaster' : 'brews');
+  if (view === 'roaster' && last && last !== 'roaster') cameFrom = { view: last, scroll: scrollY };
+  for (const name of ['brews', 'stats', 'grinder', 'roaster']) $(`#view-${name}`).hidden = view !== name;
   document.querySelectorAll('[data-view]').forEach((a) => {
     if (a.dataset.view === view) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
   placeThumbs();
+  if (view === 'roaster') {
+    $('#roaster-from').textContent = cameFrom?.view === 'stats' ? 'Stats' : 'Brews';
+    renderRoaster();
+    scrollTo(0, 0);
+  } else if (last === 'roaster') { // back where you were in the list, or at the top of a different page
+    scrollTo(0, cameFrom?.view === view ? cameFrom.scroll : 0);
+    cameFrom = null;
+  }
 }
 addEventListener('hashchange', route);
+$('#roaster-back').addEventListener('click', () => { if (cameFrom) history.back(); else location.hash = '#brews'; });
 
 route();
 convert();

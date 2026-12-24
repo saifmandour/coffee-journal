@@ -175,5 +175,23 @@
     "process": "",
     "recommend": "",
     "taste": []
+  },
+  {
+    "id": "6da1c4d1-7e8d-4d57-9a55-b8e1eed40d06",
+    "coffee": "Indonesia, Ribang Gayo",
+    "roaster": "Günter Coffee Roasters",
+    "process": "Natural",
+    "date": "2026-12-24",
+    "method": "Orea O1",
+    "dose": 14,
+    "water": 216,
+    "waterType": "Friedrips",
+    "temp": 93,
+    "grinder": "k6",
+    "grind": 105,
+    "time": "1:40",
+    "recommend": "yes",
+    "notes": "Full bodied, tasty, nice acidity\n\nOnly a little bit over extracted",
+    "taste": []
   }
 ]

@@ -215,5 +215,26 @@
       "Floral",
       "Smooth"
     ]
+  },
+  {
+    "id": "a2d1ac5c-bae1-4032-a131-c2d3bd54c590",
+    "coffee": "Banchiyayehu Geremew, Ethiopia",
+    "roaster": "Scenery",
+    "process": "Natural",
+    "date": "2026-12-27",
+    "method": "Orea O1 Switch",
+    "dose": 14,
+    "water": 217,
+    "waterType": "Friedrips",
+    "temp": 91,
+    "grinder": "k6",
+    "grind": 110,
+    "time": "2:00",
+    "recommend": "",
+    "notes": "",
+    "taste": [
+      "Sweet",
+      "Smooth"
+    ]
   }
 ]
